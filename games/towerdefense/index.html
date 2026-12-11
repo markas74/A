@@ -77,14 +77,15 @@
       <div>
         <a class="back" href="../../">&larr; Back</a>
         <h1>Tower Defense</h1>
-        <p class="sub">Build, upgrade, and adapt your defenses to survive 25 waves of enemies.</p>
+        <p class="sub">Build, upgrade, and adapt your defenses across 3 maps with 25 waves each.</p>
       </div>
       <div class="hud">
+        <div class="pill">Level<b id="levelName">1</b></div>
         <div class="pill">Money<b id="money">$260</b></div>
         <div class="pill">Lives<b id="lives">20</b></div>
         <div class="pill">Wave<b id="wave">0 / 25</b></div>
         <div class="pill">Score<b id="score">0</b></div>
-        <div class="pill">Best Wave<b id="best">0</b></div>
+        <div class="pill">Best<b id="best">0</b></div>
       </div>
     </div>
 
@@ -107,6 +108,14 @@
           <button class="action primary" id="startWaveBtn" type="button">Start Wave</button>
           <button class="action" id="speedBtn" type="button">Speed: 1x</button>
           <button class="action" id="pauseBtn" type="button">Pause</button>
+        </div>
+        <div class="actions">
+          <select id="mapSelect" class="action" aria-label="Select map">
+            <option value="0">Map 1: Meadow</option>
+            <option value="1">Map 2: Canyon</option>
+            <option value="2">Map 3: Switchback</option>
+          </select>
+          <button class="action" id="restartBtn" type="button">Restart Level</button>
         </div>
         <div class="actions">
           <button class="action" id="upgradeBtn" type="button">Upgrade</button>
@@ -144,6 +153,7 @@
   const waveEl = document.getElementById('wave');
   const scoreEl = document.getElementById('score');
   const bestEl = document.getElementById('best');
+  const levelNameEl = document.getElementById('levelName');
   const msgEl = document.getElementById('msg');
   const infoEl = document.getElementById('info');
   const wavePreviewEl = document.getElementById('wavePreview');
@@ -157,6 +167,8 @@
   const targetBtn = document.getElementById('targetBtn');
   const soundToggle = document.getElementById('soundToggle');
   const autoWaveToggle = document.getElementById('autoWaveToggle');
+  const mapSelect = document.getElementById('mapSelect');
+  const restartBtn = document.getElementById('restartBtn');
 
   const BEST_KEY = 'mini-arcade-td-best-wave';
   const TARGET_MODES = ['first', 'last', 'strongest', 'weakest'];
@@ -178,23 +190,62 @@
     boss:     { label: 'Boss',     color: '#ff7a5c' }
   };
 
-  // Path as grid waypoints (tile centers). A winding path.
-  const PATH_TILES = [
-    {c:0,r:2},{c:1,r:2},{c:2,r:2},{c:3,r:2},{c:4,r:2},{c:5,r:2},
-    {c:5,r:3},{c:5,r:4},{c:5,r:5},{c:4,r:5},{c:3,r:5},{c:2,r:5},
-    {c:2,r:6},{c:2,r:7},{c:3,r:7},{c:4,r:7},{c:5,r:7},{c:6,r:7},{c:7,r:7},{c:8,r:7},
-    {c:8,r:6},{c:8,r:5},{c:8,r:4},{c:8,r:3},{c:8,r:2},{c:9,r:2},{c:10,r:2},{c:11,r:2},{c:12,r:2},
-    {c:12,r:3},{c:12,r:4},{c:12,r:5},{c:12,r:6},{c:12,r:7},{c:13,r:7},{c:14,r:7},{c:15,r:7}
-  ];
-  const path = PATH_TILES.map(p => ({ x: p.c * TILE + TILE/2, y: p.r * TILE + TILE/2 }));
-  const pathSet = new Set(PATH_TILES.map(p => p.c + ',' + p.r));
-
-  // Buildable map
-  const buildable = [];
-  for (let r = 0; r < ROWS; r++) {
-    for (let c = 0; c < COLS; c++) {
-      buildable.push(!pathSet.has(c + ',' + r));
+  // Levels / maps
+  const LEVELS = [
+    {
+      name: '1. Meadow',
+      startMoney: 260,
+      lives: 20,
+      pathTiles: [
+        {c:0,r:2},{c:1,r:2},{c:2,r:2},{c:3,r:2},{c:4,r:2},{c:5,r:2},
+        {c:5,r:3},{c:5,r:4},{c:5,r:5},{c:4,r:5},{c:3,r:5},{c:2,r:5},
+        {c:2,r:6},{c:2,r:7},{c:3,r:7},{c:4,r:7},{c:5,r:7},{c:6,r:7},{c:7,r:7},{c:8,r:7},
+        {c:8,r:6},{c:8,r:5},{c:8,r:4},{c:8,r:3},{c:8,r:2},{c:9,r:2},{c:10,r:2},{c:11,r:2},{c:12,r:2},
+        {c:12,r:3},{c:12,r:4},{c:12,r:5},{c:12,r:6},{c:12,r:7},{c:13,r:7},{c:14,r:7},{c:15,r:7}
+      ]
+    },
+    {
+      name: '2. Canyon',
+      startMoney: 300,
+      lives: 18,
+      pathTiles: [
+        {c:0,r:5},{c:1,r:5},{c:2,r:5},{c:3,r:5},{c:3,r:4},{c:3,r:3},{c:3,r:2},{c:4,r:2},{c:5,r:2},{c:6,r:2},{c:7,r:2},
+        {c:7,r:3},{c:7,r:4},{c:7,r:5},{c:7,r:6},{c:7,r:7},{c:8,r:7},{c:9,r:7},{c:10,r:7},{c:11,r:7},
+        {c:11,r:6},{c:11,r:5},{c:11,r:4},{c:11,r:3},{c:12,r:3},{c:13,r:3},{c:14,r:3},{c:15,r:3}
+      ]
+    },
+    {
+      name: '3. Switchback',
+      startMoney: 340,
+      lives: 16,
+      pathTiles: [
+        {c:0,r:1},{c:1,r:1},{c:2,r:1},{c:3,r:1},{c:4,r:1},{c:5,r:1},{c:6,r:1},{c:7,r:1},{c:8,r:1},{c:9,r:1},{c:10,r:1},{c:11,r:1},{c:12,r:1},{c:13,r:1},
+        {c:13,r:2},{c:13,r:3},{c:12,r:3},{c:11,r:3},{c:10,r:3},{c:9,r:3},{c:8,r:3},{c:7,r:3},{c:6,r:3},{c:5,r:3},{c:4,r:3},{c:3,r:3},{c:2,r:3},
+        {c:2,r:4},{c:2,r:5},{c:3,r:5},{c:4,r:5},{c:5,r:5},{c:6,r:5},{c:7,r:5},{c:8,r:5},{c:9,r:5},{c:10,r:5},{c:11,r:5},{c:12,r:5},{c:13,r:5},
+        {c:13,r:6},{c:13,r:7},{c:13,r:8},{c:12,r:8},{c:11,r:8},{c:10,r:8},{c:9,r:8},{c:8,r:8},{c:7,r:8},{c:6,r:8},{c:5,r:8},{c:4,r:8},{c:3,r:8},{c:2,r:8},{c:1,r:8},{c:0,r:8}
+      ]
     }
+  ];
+
+  let currentLevel = 0;
+  let pathTiles = [];
+  let path = [];
+  let pathSet = new Set();
+  let buildable = [];
+
+  function loadLevelConfig(index) {
+    currentLevel = Math.max(0, Math.min(LEVELS.length - 1, index));
+    const lvl = LEVELS[currentLevel];
+    pathTiles = lvl.pathTiles.map(p => ({c:p.c, r:p.r}));
+    path = pathTiles.map(p => ({ x: p.c * TILE + TILE/2, y: p.r * TILE + TILE/2 }));
+    pathSet = new Set(pathTiles.map(p => p.c + ',' + p.r));
+    buildable = [];
+    for (let r = 0; r < ROWS; r++) {
+      for (let c = 0; c < COLS; c++) {
+        buildable.push(!pathSet.has(c + ',' + r));
+      }
+    }
+    return lvl;
   }
 
   let money, lives, wave, maxWaves, score, bestWave, gameOver, won, paused, speedMult;
@@ -248,15 +299,20 @@
   function setMsg(t) { msgEl.textContent = t; }
 
   function syncHUD() {
+    const lvl = LEVELS[currentLevel];
+    levelNameEl.textContent = (currentLevel + 1) + '/' + LEVELS.length;
     moneyEl.textContent = '$' + money;
     livesEl.textContent = String(lives);
     waveEl.textContent = wave + ' / ' + maxWaves;
     scoreEl.textContent = String(score);
     bestEl.textContent = String(bestWave);
-    startWaveBtn.textContent = (gameOver || won) ? 'Restart' : (waveInProgress ? 'Wave Running...' : (wave >= maxWaves ? 'All Clear' : 'Start Wave'));
+    if (gameOver) startWaveBtn.textContent = 'Restart Level';
+    else if (won) startWaveBtn.textContent = (currentLevel < LEVELS.length - 1 ? 'Next Level' : 'Restart Campaign');
+    else startWaveBtn.textContent = (waveInProgress ? 'Wave Running...' : (wave >= maxWaves ? 'All Clear' : 'Start Wave'));
     startWaveBtn.disabled = waveInProgress && !gameOver && !won;
     speedBtn.textContent = 'Speed: ' + speedMult + 'x';
     pauseBtn.textContent = paused ? 'Resume' : 'Pause';
+    if (mapSelect) mapSelect.value = String(currentLevel);
   }
 
   function makeWavePlan(n) {
@@ -279,7 +335,8 @@
   }
 
   function enemyDef(type, waveNum) {
-    const scale = 1 + (waveNum - 1) * 0.085;
+    const levelScale = 1 + currentLevel * 0.12;
+    const scale = (1 + (waveNum - 1) * 0.085) * levelScale;
     const defs = {
       normal:   { type:'normal',   hp: 62*scale,  speed: 54,  reward: 8,  color:'#d97b7b', radius: 13, armor: 0,    heal:0 },
       fast:     { type:'fast',     hp: 42*scale,  speed: 96,  reward: 9,  color:'#f2d06b', radius: 11, armor: 0,    heal:0 },
@@ -304,27 +361,33 @@
     const next = Math.min(maxWaves, waveInProgress ? wave + 1 : wave + 1);
     const info = describeWave(next);
     if (wave >= maxWaves && !waveInProgress) {
-      wavePreviewEl.innerHTML = '<div class="title">Campaign Complete</div><div>You cleared all waves. Press Restart to play again.</div>';
+      if (currentLevel < LEVELS.length - 1) {
+        wavePreviewEl.innerHTML = '<div class="title">Level Complete</div><div>' + LEVELS[currentLevel].name + ' cleared. Next: <strong>' + LEVELS[currentLevel+1].name + '</strong> (25 waves).</div><div class="chips"><span class="chip">Press Next Level to continue</span></div>';
+      } else {
+        wavePreviewEl.innerHTML = '<div class="title">Campaign Complete</div><div>You cleared all maps! Press Restart Campaign to play again.</div>';
+      }
       return;
     }
     const chips = Object.entries(info.counts).map(([k,v]) => {
       const label = ENEMY_INFO[k].label;
       return '<span class="chip" style="border:1px solid rgba(255,255,255,0.08)"><span style="color:'+ENEMY_INFO[k].color+'">●</span> ' + label + ': ' + v + '</span>';
     }).join('');
-    const shown = waveInProgress ? 'Next: Wave ' + Math.min(maxWaves, wave+1) : 'Next: Wave ' + next;
-    const info2 = describeWave(waveInProgress ? Math.min(maxWaves, wave+1) : next);
-    wavePreviewEl.innerHTML = '<div class="title">' + shown + '</div><div>Total enemies: <strong>' + info2.total + '</strong> · Clear bonus: <strong>$' + info2.reward + '</strong></div><div class="chips">' + chipsFor(info2.counts) + '</div>';
+    const shownWave = waveInProgress ? Math.min(maxWaves, wave+1) : next;
+    const info2 = describeWave(shownWave);
+    const mapName = LEVELS[currentLevel].name;
+    wavePreviewEl.innerHTML = '<div class="title">' + mapName + ' — Next: Wave ' + shownWave + '</div><div>Total enemies: <strong>' + info2.total + '</strong> · Clear bonus: <strong>$' + info2.reward + '</strong></div><div class="chips">' + chipsFor(info2.counts) + '</div>';
   }
   function chipsFor(counts) {
     return Object.entries(counts).map(([k,v]) => '<span class="chip"><span style="color:'+ENEMY_INFO[k].color+'">●</span> ' + ENEMY_INFO[k].label + ': ' + v + '</span>').join('');
   }
 
-  function resetGame() {
-    money = 260;
-    lives = 20;
+  function startLevel(levelIndex, keepScore) {
+    const lvl = loadLevelConfig(levelIndex);
+    money = lvl.startMoney;
+    lives = lvl.lives;
     wave = 0;
     maxWaves = 25;
-    score = 0;
+    if (!keepScore) score = 0;
     gameOver = false;
     won = false;
     paused = false;
@@ -344,7 +407,7 @@
     selectedBuildType = 'cannon';
     hoverCell = null;
     last = 0;
-    setMsg('Select a tower, then click the map to build. Press Start Wave when ready.');
+    setMsg(lvl.name + ': Build your defenses, then press Start Wave.');
     syncHUD();
     renderTowerButtons();
     renderInfo();
@@ -458,7 +521,11 @@
   function cap(s){ return s.charAt(0).toUpperCase() + s.slice(1); }
 
   function startWave() {
-    if (gameOver || won) { resetGame(); return; }
+    if (gameOver) { startLevel(currentLevel, false); return; }
+    if (won) {
+      if (currentLevel < LEVELS.length - 1) { startLevel(currentLevel + 1, true); return; }
+      startLevel(0, false); return;
+    }
     if (waveInProgress) { setMsg('Wave already in progress.'); return; }
     if (wave >= maxWaves) { setMsg('All waves completed.'); return; }
     wave++;
@@ -717,7 +784,7 @@
     spawnTimer -= dt;
     if (spawnTimer <= 0 && spawnQueue.length > 0) {
       spawnEnemy(spawnQueue.shift());
-      spawnTimer = Math.max(0.28, 0.85 - wave * 0.018);
+      spawnTimer = Math.max(0.24, 0.85 - wave * 0.018 - currentLevel * 0.03);
     }
     if (spawnQueue.length === 0) spawning = false;
   }
@@ -732,7 +799,11 @@
       if (wave >= maxWaves) {
         won = true;
         sfxWin();
-        setMsg('Victory! You defended the base through all ' + maxWaves + ' waves. Final score: ' + score + '.');
+        if (currentLevel < LEVELS.length - 1) {
+          setMsg('Level complete! You defended ' + LEVELS[currentLevel].name + '. Press "Next Level" to continue.');
+        } else {
+          setMsg('Victory! You cleared all maps and ' + maxWaves + ' waves! Final score: ' + score + '.');
+        }
       } else {
         setMsg('Wave ' + wave + ' cleared! Bonus +$' + bonus + '. ' + (autoWave ? 'Next wave starting...' : 'Prepare for the next wave.'));
         if (autoWave) betweenWaveTimer = 2.0;
@@ -740,9 +811,6 @@
       syncHUD();
       renderWavePreview();
       renderInfo();
-    }
-    if (!waveInProgress && !spawning && !won && !gameOver && autoWave && betweenWaveTimer > 0) {
-      betweenWaveTimer -= 0; // handled in update
     }
   }
 
@@ -1036,17 +1104,21 @@
     if (gameOver) {
       drawBanner('GAME OVER', 'Wave reached: ' + wave + '   |   Score: ' + score + '   |   Click Restart');
     } else if (won) {
-      drawBanner('VICTORY!', 'All ' + maxWaves + ' waves cleared!   Score: ' + score);
+      if (currentLevel < LEVELS.length - 1) {
+        drawBanner('LEVEL CLEARED!', LEVELS[currentLevel].name + ' defended. Score: ' + score + '   |   Click Next Level');
+      } else {
+        drawBanner('CAMPAIGN WON!', 'All maps cleared!   Score: ' + score);
+      }
     } else if (paused) {
       drawBanner('PAUSED', 'Press P or click Resume to continue.');
     } else if (!waveInProgress && wave === 0) {
       // subtle start hint
       ctx.fillStyle = 'rgba(0,0,0,0.18)';
-      roundRect(W/2 - 220, H - 58, 440, 36, 10); ctx.fill();
+      roundRect(W/2 - 260, H - 58, 520, 36, 10); ctx.fill();
       ctx.fillStyle = '#f3fbf3';
       ctx.font = 'bold 16px Trebuchet MS';
       ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-      ctx.fillText('Build your defenses, then press Start Wave', W/2, H - 40);
+      ctx.fillText(LEVELS[currentLevel].name + ': build defenses, then press Start Wave', W/2, H - 40);
     } else if (!waveInProgress && !won && !gameOver && wave > 0) {
       ctx.fillStyle = 'rgba(0,0,0,0.18)';
       roundRect(W/2 - 170, H - 58, 340, 36, 10); ctx.fill();
@@ -1083,12 +1155,12 @@
 
     // wave label
     ctx.fillStyle = 'rgba(0,0,0,0.25)';
-    roundRect(10, 10, 150, 30, 8); ctx.fill();
+    roundRect(10, 10, 290, 30, 8); ctx.fill();
     ctx.fillStyle = '#f4fbf4';
     ctx.font = 'bold 14px Trebuchet MS';
     ctx.textAlign = 'left';
     ctx.textBaseline = 'middle';
-    const label = waveInProgress ? ('Wave ' + wave + ' / ' + maxWaves) : ('Wave ' + wave + ' / ' + maxWaves + (wave===0?' (prep)':''));
+    const label = LEVELS[currentLevel].name + '  |  Wave ' + wave + ' / ' + maxWaves + (!waveInProgress && wave===0 ? ' (prep)' : '');
     ctx.fillText(label, 20, 25);
   }
 
@@ -1227,7 +1299,11 @@
 
   startWaveBtn.addEventListener('click', () => {
     ensureAudio();
-    if (gameOver || won) { resetGame(); return; }
+    if (gameOver) { startLevel(currentLevel, false); return; }
+    if (won) {
+      if (currentLevel < LEVELS.length - 1) { startLevel(currentLevel + 1, true); return; }
+      startLevel(0, false); return;
+    }
     startWave();
   });
   speedBtn.addEventListener('click', () => {
@@ -1238,6 +1314,20 @@
     if (gameOver || won) return;
     paused = !paused;
     syncHUD();
+  });
+  mapSelect.addEventListener('change', () => {
+    const idx = parseInt(mapSelect.value, 10) || 0;
+    if (idx === currentLevel && !gameOver && !won && wave === 0 && towers.length === 0) return;
+    if (waveInProgress || towers.length > 0 || wave > 0) {
+      if (!confirm('Switch map and restart this level? Current progress will be lost.')) { mapSelect.value = String(currentLevel); return; }
+    }
+    startLevel(idx, false);
+  });
+  restartBtn.addEventListener('click', () => {
+    if (waveInProgress || towers.length > 0 || wave > 0) {
+      if (!confirm('Restart this level? Current progress will be lost.')) return;
+    }
+    startLevel(currentLevel, false);
   });
   upgradeBtn.addEventListener('click', () => { ensureAudio(); upgradeSelected(); });
   sellBtn.addEventListener('click', () => { ensureAudio(); sellSelected(); });
@@ -1259,7 +1349,8 @@
       // don't trigger when clicking buttons naturally
       if (document.activeElement && document.activeElement.tagName === 'BUTTON') return;
       e.preventDefault();
-      if (gameOver || won) { resetGame(); return; }
+      if (gameOver) { startLevel(currentLevel, false); return; }
+      if (won) { if (currentLevel < LEVELS.length - 1) { startLevel(currentLevel + 1, true); return; } startLevel(0, false); return; }
       if (!waveInProgress) startWave();
     }
     if (k === 'p') { if (!gameOver && !won) { paused = !paused; syncHUD(); } }
@@ -1300,7 +1391,7 @@
   }
 
   loadBest();
-  resetGame();
+  startLevel(0, false);
   requestAnimationFrame(gameLoop);
 })();
 </script>

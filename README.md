@@ -24,7 +24,7 @@ A small, dependency-free browser game hub that runs entirely on GitHub Pages.
 - **Asteroids** (`/games/asteroids/`) - Thrust and blast asteroids.
 - **Frog Hop** (`/games/froghop/`) - Frog-crossing road/river game.
 - **Simon Says** (`/games/simon/`) - Memory pattern game.
-- **Tower Defense** (`/games/towerdefense/`) - Build/upgrade towers and defend against 20 enemy waves.
+- **Tower Defense** (`/games/towerdefense/`) - Build/upgrade towers across 3 maps and defend against 25 waves.
 
 ## Why this works well on restricted networks
 

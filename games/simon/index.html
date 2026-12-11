@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Simon Says</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0; min-height: 100vh; display: grid; place-items: center; padding: 20px;
+      background: radial-gradient(900px 600px at 50% 0%, #3a3f52 0%, #141722 72%);
+      color: #f2f5fb; font-family: "Trebuchet MS", "Segoe UI", system-ui, sans-serif;
+      user-select: none; -webkit-tap-highlight-color: transparent;
+    }
+    .wrap { width: min(94vw, 520px); text-align: center; }
+    .back { color: #c3cce0; text-decoration: none; font-size: 14px; display: inline-block; margin-bottom: 8px; }
+    .back:hover { text-decoration: underline; }
+    h1 { margin: 0; font-size: 40px; line-height: 1; }
+    .sub { margin: 8px 0 18px; color: #cfd7e6; }
+    .panel { background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.1); border-radius: 18px; padding: 20px; box-shadow: 0 16px 40px rgba(0,0,0,0.25); }
+    .status { min-height: 28px; font-size: 20px; font-weight: 700; margin-bottom: 10px; }
+    .stats { display: flex; justify-content: center; gap: 10px; margin-bottom: 16px; }
+    .pill { background: rgba(0,0,0,0.2); border-radius: 10px; padding: 8px 12px; min-width: 90px; font-size: 13px; color: #d5dceb; }
+    .pill b { display: block; font-size: 22px; color: #fff; margin-top: 2px; }
+    .board {
+      width: min(78vw, 340px);
+      aspect-ratio: 1 / 1;
+      margin: 0 auto;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      padding: 12px;
+      background: #1a1e2a;
+      border-radius: 50%;
+      box-shadow: inset 0 0 0 8px #2a3142, 0 10px 24px rgba(0,0,0,0.25);
+    }
+    .pad {
+      border: 0;
+      border-radius: 18px;
+      cursor: pointer;
+      opacity: 0.78;
+      transition: transform 0.06s ease, opacity 0.08s ease, filter 0.08s ease;
+      box-shadow: inset 0 0 0 2px rgba(255,255,255,0.12);
+    }
+    .pad:active, .pad.lit { opacity: 1; filter: brightness(1.35) saturate(1.1); transform: scale(0.985); }
+    .pad:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
+    .green { background: #3fb86a; border-top-left-radius: 100%; }
+    .red { background: #e35b5b; border-top-right-radius: 100%; }
+    .yellow { background: #e7c84a; border-bottom-left-radius: 100%; }
+    .blue { background: #4f8fe6; border-bottom-right-radius: 100%; }
+    .controls { margin-top: 16px; display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; }
+    button.ctrl {
+      font: inherit; color: #f2f5fb; background: rgba(255,255,255,0.1); border: 1px solid rgba(255,255,255,0.18);
+      padding: 10px 14px; border-radius: 10px; cursor: pointer;
+    }
+    button.ctrl:hover { background: rgba(255,255,255,0.16); }
+    .hint { margin-top: 12px; font-size: 13px; color: #c6cfde; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <a class="back" href="../../">&larr; Back</a>
+    <h1>Simon Says</h1>
+    <p class="sub">Watch the pattern, then repeat it.</p>
+    <div class="panel">
+      <div class="status" id="status">Press Start</div>
+      <div class="stats">
+        <div class="pill">Round<b id="round">0</b></div>
+        <div class="pill">Best<b id="best">0</b></div>
+      </div>
+      <div class="board" aria-label="Simon pads">
+        <button class="pad green" data-color="green" aria-label="Green"></button>
+        <button class="pad red" data-color="red" aria-label="Red"></button>
+        <button class="pad yellow" data-color="yellow" aria-label="Yellow"></button>
+        <button class="pad blue" data-color="blue" aria-label="Blue"></button>
+      </div>
+      <div class="controls">
+        <button class="ctrl" id="startBtn" type="button">Start</button>
+        <button class="ctrl" id="strictBtn" type="button" aria-pressed="false">Strict: Off</button>
+      </div>
+      <div class="hint">Repeat the sequence. Strict mode resets on a mistake.</div>
+    </div>
+  </div>
+<script>
+(() => {
+  'use strict';
+  const pads = Array.from(document.querySelectorAll('.pad'));
+  const statusEl = document.getElementById('status');
+  const roundEl = document.getElementById('round');
+  const bestEl = document.getElementById('best');
+  const startBtn = document.getElementById('startBtn');
+  const strictBtn = document.getElementById('strictBtn');
+  const BEST_KEY = 'mini-arcade-simon-best';
+
+  const COLORS = ['green','red','yellow','blue'];
+  const FREQ = { green: 330, red: 440, yellow: 262, blue: 196 };
+  let sequence = [];
+  let inputIndex = 0;
+  let playingBack = false;
+  let accepting = false;
+  let strict = false;
+  let best = 0;
+  let audioCtx = null;
+
+  function loadBest() { try { best = parseInt(localStorage.getItem(BEST_KEY), 10) || 0; } catch (_) { best = 0; } }
+  function saveBest() { try { localStorage.setItem(BEST_KEY, String(best)); } catch (_) {} }
+
+  function ensureAudio() {
+    if (!audioCtx) {
+      const Ctx = window.AudioContext || window.webkitAudioContext;
+      if (Ctx) audioCtx = new Ctx();
+    }
+    if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume().catch(() => {});
+  }
+
+  function beep(color, duration = 280) {
+    if (!audioCtx) return;
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.type = 'sine';
+    osc.frequency.value = FREQ[color] || 300;
+    gain.gain.value = 0.0001;
+    osc.connect(gain);
+    gain.connect(audioCtx.destination);
+    const now = audioCtx.currentTime;
+    gain.gain.exponentialRampToValueAtTime(0.18, now + 0.01);
+    gain.gain.exponentialRampToValueAtTime(0.0001, now + duration / 1000);
+    osc.start(now);
+    osc.stop(now + duration / 1000 + 0.02);
+  }
+
+  function light(color, duration = 350) {
+    const pad = pads.find(p => p.dataset.color === color);
+    if (!pad) return;
+    pad.classList.add('lit');
+    beep(color, duration - 40);
+    setTimeout(() => pad.classList.remove('lit'), duration);
+  }
+
+  function sleep(ms) { return new Promise(r => setTimeout(r, ms)); }
+
+  async function playback() {
+    playingBack = true;
+    accepting = false;
+    statusEl.textContent = 'Watch...';
+    await sleep(500);
+    for (const color of sequence) {
+      light(color, 420);
+      await sleep(620);
+    }
+    playingBack = false;
+    accepting = true;
+    inputIndex = 0;
+    statusEl.textContent = 'Your turn!';
+  }
+
+  function addStep() {
+    sequence.push(COLORS[Math.floor(Math.random() * COLORS.length)]);
+    roundEl.textContent = String(sequence.length);
+  }
+
+  async function startGame() {
+    ensureAudio();
+    sequence = [];
+    inputIndex = 0;
+    roundEl.textContent = '0';
+    statusEl.textContent = 'Get ready...';
+    addStep();
+    await playback();
+  }
+
+  async function handleInput(color) {
+    if (!accepting || playingBack) return;
+    ensureAudio();
+    light(color, 220);
+    const expected = sequence[inputIndex];
+    if (color !== expected) {
+      accepting = false;
+      statusEl.textContent = strict ? 'Wrong! Starting over...' : 'Wrong! Watch again...';
+      // error buzz
+      if (audioCtx) {
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = 'square'; osc.frequency.value = 110;
+        gain.gain.value = 0.08;
+        osc.connect(gain); gain.connect(audioCtx.destination);
+        osc.start(); osc.stop(audioCtx.currentTime + 0.25);
+      }
+      await sleep(900);
+      if (strict) {
+        await startGame();
+      } else {
+        await playback();
+      }
+      return;
+    }
+    inputIndex++;
+    if (inputIndex >= sequence.length) {
+      accepting = false;
+      const score = sequence.length;
+      if (score > best) { best = score; bestEl.textContent = String(best); saveBest(); }
+      statusEl.textContent = 'Good! Next round...';
+      await sleep(800);
+      addStep();
+      await playback();
+    }
+  }
+
+  pads.forEach(pad => {
+    pad.addEventListener('pointerdown', (e) => { e.preventDefault(); handleInput(pad.dataset.color); });
+    pad.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); handleInput(pad.dataset.color); } });
+  });
+
+  startBtn.addEventListener('click', startGame);
+  strictBtn.addEventListener('click', () => {
+    strict = !strict;
+    strictBtn.textContent = 'Strict: ' + (strict ? 'On' : 'Off');
+    strictBtn.setAttribute('aria-pressed', strict ? 'true' : 'false');
+  });
+
+  loadBest();
+  bestEl.textContent = String(best);
+})();
+</script>
+</body>
+</html>

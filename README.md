@@ -18,6 +18,12 @@ A small, dependency-free browser game hub that runs entirely on GitHub Pages.
 - **Dino Run** (`/games/runner/`) - Endless runner, jump over obstacles.
 - **Connect 4** (`/games/connect4/`) - Drop discs and connect four in a row.
 - **Whack-a-Mole** (`/games/whackamole/`) - Bonk moles for a high score.
+- **Night Shift** (`/games/nightshift/`) - Original FNAF-style camera/power survival horror.
+- **Pixel Platformer** (`/games/platformer/`) - Side-scrolling jump-and-run levels.
+- **Space Blaster** (`/games/spaceblaster/`) - Alien wave shooter.
+- **Asteroids** (`/games/asteroids/`) - Thrust and blast asteroids.
+- **Frog Hop** (`/games/froghop/`) - Frog-crossing road/river game.
+- **Simon Says** (`/games/simon/`) - Memory pattern game.
 
 ## Why this works well on restricted networks
 
@@ -53,7 +59,13 @@ python3 -m http.server 8000
 │   ├── memory/         # Memory Match
 │   ├── runner/         # Dino Run
 │   ├── connect4/       # Connect 4
-│   └── whackamole/     # Whack-a-Mole
+│   ├── whackamole/     # Whack-a-Mole
+│   ├── nightshift/     # Night Shift (horror survival)
+│   ├── platformer/     # Pixel Platformer
+│   ├── spaceblaster/   # Space Blaster
+│   ├── asteroids/      # Asteroids
+│   ├── froghop/        # Frog Hop
+│   └── simon/          # Simon Says
 └── .nojekyll
 ```
 

@@ -1,0 +1,496 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+  <meta name="theme-color" content="#111318">
+  <title>Night Shift</title>
+  <style>
+    * { box-sizing: border-box; }
+    html, body { margin: 0; min-height: 100%; }
+    body {
+      background: radial-gradient(900px 600px at 50% 0%, #2a2f3a 0%, #0e1015 72%);
+      color: #e8edf2; font-family: "Trebuchet MS", "Segoe UI", system-ui, sans-serif;
+      padding: 14px; user-select: none; -webkit-tap-highlight-color: transparent;
+    }
+    .wrap { max-width: 980px; margin: 0 auto; }
+    .top { display: flex; justify-content: space-between; gap: 12px; align-items: flex-end; flex-wrap: wrap; margin-bottom: 10px; }
+    .back { color: #aab7c8; text-decoration: none; font-size: 14px; display: inline-block; margin-bottom: 6px; }
+    .back:hover { text-decoration: underline; }
+    h1 { margin: 0; font-size: 34px; line-height: 1; }
+    .sub { margin: 6px 0 0; color: #b7c3d1; font-size: 14px; }
+    .hud { display: flex; gap: 8px; flex-wrap: wrap; }
+    .pill { background: rgba(255,255,255,0.07); border: 1px solid rgba(255,255,255,0.1); padding: 8px 12px; border-radius: 10px; min-width: 90px; text-align: center; font-size: 12px; color: #b9c7d8; }
+    .pill b { display: block; color: #fff; font-size: 22px; margin-top: 2px; }
+    .layout { display: grid; grid-template-columns: 1.4fr 0.9fr; gap: 14px; }
+    @media (max-width: 860px) { .layout { grid-template-columns: 1fr; } }
+    .panel { background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.1); border-radius: 14px; padding: 14px; box-shadow: 0 16px 40px rgba(0,0,0,0.25); }
+    .office {
+      position: relative; min-height: 340px; border-radius: 12px; overflow: hidden;
+      background: linear-gradient(180deg, #2a2a2a 0%, #1a1a1c 45%, #111113 100%);
+      border: 1px solid rgba(255,255,255,0.08);
+    }
+    .office .room { position: absolute; inset: 0; padding: 18px; }
+    .desk { position: absolute; left: 8%; right: 8%; bottom: 0; height: 34%; background: linear-gradient(180deg, #5a4332, #3f2f24); border-radius: 18px 18px 0 0; }
+    .desk::before { content:''; position:absolute; left:8%; top:16%; width:26%; height:26%; background:#1b2a1f; border:4px solid #2f3a31; border-radius:4px; }
+    .fan { position: absolute; right: 18%; bottom: 20%; width: 54px; height: 80px; }
+    .fan .head { width: 54px; height: 54px; border-radius: 50%; border: 3px solid #8a8f96; position: relative; animation: spin 0.6s linear infinite; }
+    .fan .head::before,.fan .head::after { content:''; position:absolute; background:#9aa1aa; border-radius:4px; }
+    .fan .head::before { width: 40px; height: 8px; left: 4px; top: 20px; }
+    .fan .head::after { width: 8px; height: 40px; left: 20px; top: 4px; }
+    .fan .stand { width: 8px; height: 26px; background:#7f868e; margin: 0 auto; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .door {
+      position: absolute; top: 8%; bottom: 20%; width: 20%; background: linear-gradient(180deg,#5a6068,#3a3f46);
+      border: 3px solid #777f89; transition: transform 0.18s ease; transform: translateY(-105%); z-index: 2;
+    }
+    .door.left { left: 2%; }
+    .door.right { right: 2%; }
+    .door.closed { transform: translateY(0); }
+    .door-label { position:absolute; top:10px; left:0; right:0; text-align:center; font-size:12px; color:#d6dde5; font-weight:700; }
+    .window { position:absolute; top:18%; width:18%; height:28%; background:#1a2230; border:3px solid #6f7781; }
+    .window.left { left:3%; } .window.right { right:3%; }
+    .window .eye { position:absolute; width:16px; height:16px; background:#ff6b6b; border-radius:50%; top:45%; left:40%; box-shadow:0 0 12px #ff4d4d; display:none; }
+    .window.danger .eye { display:block; }
+    .statusText { position:absolute; left: 50%; top: 12%; transform: translateX(-50%); background: rgba(0,0,0,0.45); padding: 10px 14px; border-radius: 10px; font-size: 14px; color: #e6ebf1; z-index: 4; text-align:center; min-width: 220px; }
+    .jumpscare {
+      position:absolute; inset:0; display:none; place-items:center; background:#120808; z-index: 20; text-align:center; padding: 20px;
+    }
+    .jumpscare.show { display:grid; }
+    .jumpscare .face { font-size: 110px; line-height: 1; filter: drop-shadow(0 0 20px rgba(255,50,50,0.5)); animation: shake 0.08s linear infinite; }
+    @keyframes shake { 0%{transform:translate(2px,1px)} 25%{transform:translate(-2px,-1px)} 50%{transform:translate(2px,-2px)} 75%{transform:translate(-1px,2px)} 100%{transform:translate(1px,-1px)} }
+    .jumpscare h2 { margin: 10px 0 6px; font-size: 36px; color: #ff8b8b; }
+    .jumpscare p { margin: 0; color: #f0dede; }
+
+    .controls { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 12px; }
+    .ctrl-group { background: rgba(0,0,0,0.2); border-radius: 10px; padding: 10px; }
+    .ctrl-group h3 { margin: 0 0 8px; font-size: 14px; color: #d7e0ea; text-align:center; }
+    .btns { display:flex; gap:8px; }
+    button {
+      font: inherit; color: #f2f6fa; background: rgba(255,255,255,0.09); border: 1px solid rgba(255,255,255,0.16);
+      padding: 10px 10px; border-radius: 10px; cursor: pointer; flex: 1;
+    }
+    button:hover { background: rgba(255,255,255,0.16); }
+    button.active { background: rgba(120, 200, 255, 0.2); border-color: rgba(120,200,255,0.5); }
+    button.danger { background: rgba(255, 100, 100, 0.18); border-color: rgba(255,100,100,0.45); }
+    .cams h3 { margin: 0 0 8px; font-size: 16px; }
+    .cam-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
+    .cam-btn { padding: 12px 10px; font-weight: 700; }
+    .cam-view { margin-top: 12px; background: #0a1016; border: 1px solid rgba(120,180,120,0.25); border-radius: 10px; min-height: 150px; padding: 12px; position: relative; overflow: hidden; }
+    .cam-view .label { color: #8aff9a; font-size: 12px; font-weight: 700; letter-spacing: 0.06em; margin-bottom: 8px; }
+    .cam-scene { min-height: 90px; display:flex; align-items:center; justify-content:center; font-size: 15px; color: #cfe8d2; text-align:center; padding: 10px; }
+    .static { position:absolute; inset:0; background: repeating-linear-gradient(0deg, rgba(255,255,255,0.02) 0px, rgba(255,255,255,0.02) 2px, transparent 2px, transparent 4px); pointer-events:none; opacity:0.5; }
+    .log { margin-top: 12px; font-size: 13px; color: #c7d2de; line-height: 1.6; min-height: 42px; }
+    .help { margin-top: 12px; font-size: 13px; color: #b8c6d5; line-height: 1.6; }
+    .actions { display:flex; gap:8px; margin-top: 12px; flex-wrap:wrap; }
+    .actions button { flex: 0 0 auto; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="top">
+      <div>
+        <a class="back" href="../../">&larr; Back</a>
+        <h1>Night Shift</h1>
+        <p class="sub">Original security-office horror. Watch the cameras, manage power, and survive until 6 AM.</p>
+      </div>
+      <div class="hud">
+        <div class="pill">Time<b id="time">12 AM</b></div>
+        <div class="pill">Power<b id="power">100%</b></div>
+        <div class="pill">Night<b id="night">1</b></div>
+      </div>
+    </div>
+
+    <div class="layout">
+      <div class="panel">
+        <div class="office">
+          <div class="room">
+            <div class="statusText" id="officeStatus">Office is quiet.</div>
+            <div class="window left" id="leftWindow"><div class="eye"></div></div>
+            <div class="window right" id="rightWindow"><div class="eye"></div></div>
+            <div class="door left" id="leftDoor"><div class="door-label">LEFT DOOR</div></div>
+            <div class="door right" id="rightDoor"><div class="door-label">RIGHT DOOR</div></div>
+            <div class="desk"></div>
+            <div class="fan"><div class="head"></div><div class="stand"></div></div>
+          </div>
+          <div class="jumpscare" id="jumpscare">
+            <div>
+              <div class="face">👹</div>
+              <h2>Gotcha!</h2>
+              <p id="jumpscareText">The intruder got into the office.</p>
+              <div style="margin-top:14px;"><button id="retryBtn" type="button">Try Again</button></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="controls">
+          <div class="ctrl-group">
+            <h3>Left Side</h3>
+            <div class="btns">
+              <button id="leftDoorBtn" type="button">Door</button>
+              <button id="leftLightBtn" type="button">Light</button>
+            </div>
+          </div>
+          <div class="ctrl-group">
+            <h3>Right Side</h3>
+            <div class="btns">
+              <button id="rightDoorBtn" type="button">Door</button>
+              <button id="rightLightBtn" type="button">Light</button>
+            </div>
+          </div>
+        </div>
+        <div class="log" id="log">Tip: Use lights to check doors. Close doors only when needed to save power.</div>
+      </div>
+
+      <div class="panel cams">
+        <h3>Camera Monitor</h3>
+        <div class="cam-grid">
+          <button class="cam-btn active" data-cam="1" type="button">CAM 1<br><small>Stage</small></button>
+          <button class="cam-btn" data-cam="2" type="button">CAM 2<br><small>Hallway</small></button>
+          <button class="cam-btn" data-cam="3" type="button">CAM 3<br><small>Storage</small></button>
+          <button class="cam-btn" data-cam="4" type="button">CAM 4<br><small>Right Hall</small></button>
+        </div>
+        <div class="cam-view">
+          <div class="static"></div>
+          <div class="label" id="camLabel">CAM 1 - Stage</div>
+          <div class="cam-scene" id="camScene"></div>
+        </div>
+        <div class="help">
+          <strong>How to play:</strong> Two intruders roam the building. Watch cameras to track them. If one appears at a door (light shows red eyes), close that door until they leave. Survive until <strong>6 AM</strong>. Power drains faster with doors/lights on.
+        </div>
+        <div class="actions">
+          <button id="startBtn" type="button">Start Night</button>
+          <button id="nextNightBtn" type="button" style="display:none;">Next Night</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+<script>
+(() => {
+  'use strict';
+  const timeEl = document.getElementById('time');
+  const powerEl = document.getElementById('power');
+  const nightEl = document.getElementById('night');
+  const officeStatus = document.getElementById('officeStatus');
+  const leftDoorEl = document.getElementById('leftDoor');
+  const rightDoorEl = document.getElementById('rightDoor');
+  const leftWindow = document.getElementById('leftWindow');
+  const rightWindow = document.getElementById('rightWindow');
+  const leftDoorBtn = document.getElementById('leftDoorBtn');
+  const rightDoorBtn = document.getElementById('rightDoorBtn');
+  const leftLightBtn = document.getElementById('leftLightBtn');
+  const rightLightBtn = document.getElementById('rightLightBtn');
+  const camLabel = document.getElementById('camLabel');
+  const camScene = document.getElementById('camScene');
+  const logEl = document.getElementById('log');
+  const jumpscare = document.getElementById('jumpscare');
+  const jumpscareText = document.getElementById('jumpscareText');
+  const startBtn = document.getElementById('startBtn');
+  const nextNightBtn = document.getElementById('nextNightBtn');
+  const retryBtn = document.getElementById('retryBtn');
+
+  const CAMS = {
+    1: { name: 'CAM 1 - Stage', desc: 'The main stage. Old props and a curtain.' },
+    2: { name: 'CAM 2 - Hallway', desc: 'A long hallway leading to the left office door.' },
+    3: { name: 'CAM 3 - Storage', desc: 'Shelves, boxes, and spare parts.' },
+    4: { name: 'CAM 4 - Right Hall', desc: 'A hallway leading to the right office door.' }
+  };
+
+  let night = 1;
+  let hour = 0; // 0=12AM ... 6=6AM
+  let power = 100;
+  let running = false;
+  let gameOver = false;
+  let won = false;
+  let currentCam = 1;
+  let leftDoorClosed = false;
+  let rightDoorClosed = false;
+  let leftLightOn = false;
+  let rightLightOn = false;
+  let tickTimer = null;
+  let moveTimer = null;
+  let powerTimer = null;
+
+  // Two enemies: A uses left path, B uses right path
+  let enemies;
+
+  function makeEnemies() {
+    // path: locations in order. last is "at door"
+    return [
+      { name: 'Rattler', path: ['1', '2', 'leftDoor'], pos: 0, atDoor: false, doorSide: 'left', cooldown: 0, mood: 0 },
+      { name: 'Shade',   path: ['1', '3', '4', 'rightDoor'], pos: 0, atDoor: false, doorSide: 'right', cooldown: 0, mood: 0 }
+    ];
+  }
+
+  function hourLabel(h) { return h === 0 ? '12 AM' : h + ' AM'; }
+
+  function updateHUD() {
+    timeEl.textContent = hourLabel(hour);
+    powerEl.textContent = Math.max(0, Math.ceil(power)) + '%';
+    nightEl.textContent = String(night);
+    leftDoorEl.classList.toggle('closed', leftDoorClosed);
+    rightDoorEl.classList.toggle('closed', rightDoorClosed);
+    leftDoorBtn.classList.toggle('active', leftDoorClosed);
+    rightDoorBtn.classList.toggle('active', rightDoorClosed);
+    leftLightBtn.classList.toggle('active', leftLightOn);
+    rightLightBtn.classList.toggle('active', rightLightOn);
+  }
+
+  function setLog(msg) { logEl.textContent = msg; }
+
+  function camOccupants(camId) {
+    return enemies.filter(e => !e.atDoor && e.path[e.pos] === String(camId)).map(e => e.name);
+  }
+
+  function renderCam() {
+    camLabel.textContent = CAMS[currentCam].name;
+    if (!running && !won && !gameOver) {
+      camScene.textContent = 'Monitor offline. Press Start Night.';
+      return;
+    }
+    const names = camOccupants(currentCam);
+    if (names.length === 0) {
+      camScene.textContent = CAMS[currentCam].desc + ' Nothing unusual.';
+    } else {
+      camScene.innerHTML = '<div><div style="font-size:42px;margin-bottom:8px;">😈</div><div><strong>' + names.join(' & ') + '</strong> spotted here.</div></div>';
+    }
+  }
+
+  function doorDanger(side) {
+    return enemies.some(e => e.atDoor && e.doorSide === side);
+  }
+
+  function updateOffice() {
+    const leftDanger = doorDanger('left');
+    const rightDanger = doorDanger('right');
+    leftWindow.classList.toggle('danger', leftLightOn && leftDanger);
+    rightWindow.classList.toggle('danger', rightLightOn && rightDanger);
+
+    let msg = 'Office is quiet.';
+    if (leftLightOn && leftDanger) msg = 'Something is at the LEFT door!';
+    else if (rightLightOn && rightDanger) msg = 'Something is at the RIGHT door!';
+    else if (leftLightOn || rightLightOn) msg = 'You check the door light... nothing there.';
+    if (leftDoorClosed || rightDoorClosed) {
+      const doors = [];
+      if (leftDoorClosed) doors.push('left');
+      if (rightDoorClosed) doors.push('right');
+      msg += ' (' + doors.join(' & ') + ' door closed)';
+    }
+    if (!running && won) msg = '6 AM! You survived the night.';
+    if (!running && gameOver) msg = 'Shift failed.';
+    officeStatus.textContent = msg;
+  }
+
+  function endGame(reason) {
+    running = false;
+    gameOver = true;
+    clearInterval(tickTimer); clearInterval(moveTimer); clearInterval(powerTimer);
+    jumpscareText.textContent = reason;
+    jumpscare.classList.add('show');
+    startBtn.style.display = 'inline-block';
+    startBtn.textContent = 'Restart Night';
+    nextNightBtn.style.display = 'none';
+    updateOffice();
+    renderCam();
+  }
+
+  function winNight() {
+    running = false;
+    won = true;
+    clearInterval(tickTimer); clearInterval(moveTimer); clearInterval(powerTimer);
+    setLog('You made it to 6 AM. Night ' + night + ' complete!');
+    officeStatus.textContent = '6 AM! You survived the night.';
+    startBtn.style.display = 'none';
+    if (night < 5) {
+      nextNightBtn.style.display = 'inline-block';
+      nextNightBtn.textContent = 'Start Night ' + (night + 1);
+    } else {
+      nextNightBtn.style.display = 'none';
+      setLog('You survived all 5 nights! You are the ultimate night guard.');
+      startBtn.style.display = 'inline-block';
+      startBtn.textContent = 'Play Again (Night 1)';
+    }
+    updateOffice();
+    renderCam();
+  }
+
+  function blackoutFail() {
+    endGame('The power ran out and you were left in the dark...');
+  }
+
+  function moveEnemies() {
+    if (!running) return;
+    for (const e of enemies) {
+      if (e.cooldown > 0) { e.cooldown--; continue; }
+      // movement chance scales with night
+      const chance = 0.28 + night * 0.06 + hour * 0.015;
+      if (Math.random() > chance) continue;
+
+      if (e.atDoor) {
+        // if door is closed, they eventually leave
+        const doorClosed = e.doorSide === 'left' ? leftDoorClosed : rightDoorClosed;
+        if (doorClosed) {
+          if (Math.random() < 0.45) {
+            e.atDoor = false;
+            e.pos = Math.max(0, e.pos - 2); // retreat
+            e.cooldown = 1;
+            setLog(e.name + ' left the ' + e.doorSide + ' door.');
+          }
+        } else {
+          // attack window
+          if (Math.random() < 0.45 + night * 0.05) {
+            endGame(e.name + ' got into the office!');
+            return;
+          }
+        }
+      } else {
+        // advance
+        if (e.pos < e.path.length - 1) {
+          e.pos++;
+          if (e.path[e.pos] === 'leftDoor' || e.path[e.pos] === 'rightDoor') {
+            e.atDoor = true;
+            setLog('You hear footsteps near the ' + e.doorSide + ' side...');
+          }
+        }
+      }
+    }
+    renderCam();
+    updateOffice();
+  }
+
+  function tickTime() {
+    if (!running) return;
+    hour++;
+    if (hour >= 6) {
+      winNight();
+      return;
+    }
+    updateHUD();
+    // small ambience message
+    if (hour === 3) setLog('3 AM. Stay focused.');
+  }
+
+  function drainPower() {
+    if (!running) return;
+    let drain = 0.025 + night * 0.004; // base drain
+    if (leftDoorClosed) drain += 0.09;
+    if (rightDoorClosed) drain += 0.09;
+    if (leftLightOn) drain += 0.05;
+    if (rightLightOn) drain += 0.05;
+    power -= drain;
+    if (power <= 0) {
+      power = 0;
+      updateHUD();
+      blackoutFail();
+      return;
+    }
+    updateHUD();
+  }
+
+  function resetState(startNight) {
+    night = startNight;
+    hour = 0;
+    power = 100;
+    running = false;
+    gameOver = false;
+    won = false;
+    leftDoorClosed = false;
+    rightDoorClosed = false;
+    leftLightOn = false;
+    rightLightOn = false;
+    enemies = makeEnemies();
+    currentCam = 1;
+    clearInterval(tickTimer); clearInterval(moveTimer); clearInterval(powerTimer);
+    jumpscare.classList.remove('show');
+    nextNightBtn.style.display = 'none';
+    startBtn.style.display = 'inline-block';
+    startBtn.textContent = 'Start Night';
+    setLog('Tip: Use lights to check doors. Close doors only when needed to save power.');
+    document.querySelectorAll('.cam-btn').forEach(b => b.classList.toggle('active', b.dataset.cam === '1'));
+    updateHUD();
+    renderCam();
+    updateOffice();
+  }
+
+  function startNight() {
+    if (running) return;
+    if (gameOver) { resetState(night); }
+    if (won) { /* should use next night */ }
+    running = true;
+    gameOver = false;
+    won = false;
+    jumpscare.classList.remove('show');
+    startBtn.style.display = 'none';
+    nextNightBtn.style.display = 'none';
+    setLog('Night ' + night + ' started. Watch the cameras.');
+    updateHUD();
+    renderCam();
+    updateOffice();
+    // timers
+    tickTimer = setInterval(tickTime, 20000); // 20s per in-game hour
+    moveTimer = setInterval(moveEnemies, 5000 - Math.min(1500, night * 200));
+    powerTimer = setInterval(drainPower, 350);
+  }
+
+  function toggleLeftDoor() {
+    if (!running) return;
+    leftDoorClosed = !leftDoorClosed;
+    updateHUD(); updateOffice();
+  }
+  function toggleRightDoor() {
+    if (!running) return;
+    rightDoorClosed = !rightDoorClosed;
+    updateHUD(); updateOffice();
+  }
+  function toggleLeftLight() {
+    if (!running) return;
+    leftLightOn = !leftLightOn;
+    if (leftLightOn) rightLightOn = false; // keep it simple like original feel
+    updateHUD(); updateOffice();
+  }
+  function toggleRightLight() {
+    if (!running) return;
+    rightLightOn = !rightLightOn;
+    if (rightLightOn) leftLightOn = false;
+    updateHUD(); updateOffice();
+  }
+
+  leftDoorBtn.addEventListener('click', toggleLeftDoor);
+  rightDoorBtn.addEventListener('click', toggleRightDoor);
+  leftLightBtn.addEventListener('click', toggleLeftLight);
+  rightLightBtn.addEventListener('click', toggleRightLight);
+
+  document.querySelectorAll('.cam-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      currentCam = Number(btn.dataset.cam);
+      document.querySelectorAll('.cam-btn').forEach(b => b.classList.toggle('active', b === btn));
+      renderCam();
+    });
+  });
+
+  startBtn.addEventListener('click', () => {
+    if (gameOver) resetState(night);
+    if (startBtn.textContent.includes('Night 1')) resetState(1);
+    startNight();
+  });
+  nextNightBtn.addEventListener('click', () => {
+    night = Math.min(5, night + 1);
+    resetState(night);
+    startNight();
+  });
+  retryBtn.addEventListener('click', () => { resetState(night); startNight(); });
+
+  // Keyboard shortcuts
+  window.addEventListener('keydown', (e) => {
+    if (e.key === 'a' || e.key === 'A') toggleLeftDoor();
+    if (e.key === 'd' || e.key === 'D') toggleRightDoor();
+    if (e.key === 'q' || e.key === 'Q') toggleLeftLight();
+    if (e.key === 'e' || e.key === 'E') toggleRightLight();
+  });
+
+  resetState(1);
+})();
+</script>
+</body>
+</html>

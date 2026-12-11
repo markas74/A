@@ -10,6 +10,14 @@ A small, dependency-free browser game hub that runs entirely on GitHub Pages.
 - **Snake** (`/games/snake/`) - Arrow keys/WASD/swipe to eat apples and grow.
 - **2048** (`/games/2048/`) - Arrow keys/WASD/swipe to merge tiles.
 - **Pong** (`/games/pong/`) - Mouse/touch/keyboard paddle vs CPU.
+- **Breakout** (`/games/breakout/`) - Bounce the ball and clear the bricks.
+- **Tetris** (`/games/tetris/`) - Stack blocks and clear lines.
+- **Minesweeper** (`/games/minesweeper/`) - Clear the board without hitting mines.
+- **Tic-Tac-Toe** (`/games/tictactoe/`) - Classic Xs and Os vs CPU or 2-player.
+- **Memory Match** (`/games/memory/`) - Flip cards and find matching pairs.
+- **Dino Run** (`/games/runner/`) - Endless runner, jump over obstacles.
+- **Connect 4** (`/games/connect4/`) - Drop discs and connect four in a row.
+- **Whack-a-Mole** (`/games/whackamole/`) - Bonk moles for a high score.
 
 ## Why this works well on restricted networks
 
@@ -37,7 +45,15 @@ python3 -m http.server 8000
 │   ├── flappy/         # Flappy Bird
 │   ├── snake/          # Snake
 │   ├── 2048/           # 2048
-│   └── pong/           # Pong
+│   ├── pong/           # Pong
+│   ├── breakout/       # Breakout
+│   ├── tetris/         # Tetris
+│   ├── minesweeper/    # Minesweeper
+│   ├── tictactoe/      # Tic-Tac-Toe
+│   ├── memory/         # Memory Match
+│   ├── runner/         # Dino Run
+│   ├── connect4/       # Connect 4
+│   └── whackamole/     # Whack-a-Mole
 └── .nojekyll
 ```
 

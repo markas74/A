@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#2e5b6b">
+  <title>Tic-Tac-Toe</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0; min-height: 100vh; display: grid; place-items: center; padding: 20px;
+      background: radial-gradient(900px 600px at 50% 0%, #3f7a8d 0%, #162b33 72%);
+      color: #f2f9fb; font-family: "Trebuchet MS", "Segoe UI", system-ui, sans-serif;
+      user-select: none;
+    }
+    .wrap { width: min(94vw, 460px); }
+    .back { color: #bfe3ee; text-decoration: none; font-size: 14px; display: inline-block; margin-bottom: 8px; }
+    .back:hover { text-decoration: underline; }
+    h1 { margin: 0; font-size: 38px; line-height: 1; }
+    .sub { margin: 8px 0 18px; color: #d3e8ee; }
+    .panel { background: rgba(255,255,255,0.07); border: 1px solid rgba(255,255,255,0.12); border-radius: 16px; padding: 18px; box-shadow: 0 16px 40px rgba(0,0,0,0.2); }
+    .status { font-size: 20px; font-weight: 700; margin-bottom: 14px; min-height: 28px; text-align: center; }
+    .board { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin: 0 auto; max-width: 340px; }
+    .cell {
+      aspect-ratio: 1 / 1; border: 0; border-radius: 14px; background: rgba(255,255,255,0.1);
+      color: #fff; font-size: clamp(40px, 10vw, 64px); font-weight: 800; cursor: pointer;
+      display: grid; place-items: center; transition: background 0.12s ease, transform 0.06s ease;
+      box-shadow: inset 0 0 0 1px rgba(255,255,255,0.08);
+    }
+    .cell:hover:not(:disabled) { background: rgba(255,255,255,0.16); }
+    .cell:active:not(:disabled) { transform: scale(0.98); }
+    .cell:disabled { cursor: default; }
+    .cell.x { color: #7fe3ff; }
+    .cell.o { color: #ffd27a; }
+    .cell.win { background: rgba(126, 227, 255, 0.22); box-shadow: inset 0 0 0 2px rgba(126, 227, 255, 0.55); }
+    .row { display: flex; gap: 8px; margin-top: 16px; flex-wrap: wrap; }
+    button.ctrl, select {
+      font: inherit; color: #f2f9fb; background: rgba(255,255,255,0.1); border: 1px solid rgba(255,255,255,0.18);
+      padding: 10px 12px; border-radius: 10px; cursor: pointer;
+    }
+    button.ctrl:hover, select:hover { background: rgba(255,255,255,0.16); }
+    select option { color: #111; }
+    .score { display: flex; justify-content: space-around; gap: 10px; margin-top: 16px; color: #d6eaef; font-size: 14px; }
+    .score b { display: block; font-size: 22px; color: #fff; margin-top: 2px; }
+    .score div { text-align: center; flex: 1; background: rgba(0,0,0,0.15); padding: 10px; border-radius: 10px; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <a class="back" href="../../">&larr; Back</a>
+    <h1>Tic-Tac-Toe</h1>
+    <p class="sub">Get three in a row.</p>
+    <div class="panel">
+      <div class="status" id="status">Your turn (X)</div>
+      <div class="board" id="board">
+        <button class="cell" data-i="0" aria-label="Cell 1"></button>
+        <button class="cell" data-i="1" aria-label="Cell 2"></button>
+        <button class="cell" data-i="2" aria-label="Cell 3"></button>
+        <button class="cell" data-i="3" aria-label="Cell 4"></button>
+        <button class="cell" data-i="4" aria-label="Cell 5"></button>
+        <button class="cell" data-i="5" aria-label="Cell 6"></button>
+        <button class="cell" data-i="6" aria-label="Cell 7"></button>
+        <button class="cell" data-i="7" aria-label="Cell 8"></button>
+        <button class="cell" data-i="8" aria-label="Cell 9"></button>
+      </div>
+      <div class="row">
+        <select id="mode">
+          <option value="cpu" selected>Vs Computer</option>
+          <option value="2p">2 Players</option>
+        </select>
+        <button class="ctrl" id="restart" type="button">New Round</button>
+        <button class="ctrl" id="resetScore" type="button">Reset Score</button>
+      </div>
+      <div class="score">
+        <div>You (X)<b id="sx">0</b></div>
+        <div>Ties<b id="st">0</b></div>
+        <div id="oLabel">CPU (O)<b id="so">0</b></div>
+      </div>
+    </div>
+  </div>
+<script>
+(() => {
+  'use strict';
+  const cells = Array.from(document.querySelectorAll('.cell'));
+  const statusEl = document.getElementById('status');
+  const modeSel = document.getElementById('mode');
+  const restartBtn = document.getElementById('restart');
+  const resetScoreBtn = document.getElementById('resetScore');
+  const sx = document.getElementById('sx'), so = document.getElementById('so'), st = document.getElementById('st');
+  const oLabel = document.getElementById('oLabel');
+  const WINS = [[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]];
+
+  let board, turn, over, scores;
+
+  function init(resetScores) {
+    board = Array(9).fill(null);
+    turn = 'X';
+    over = false;
+    if (resetScores) scores = { X: 0, O: 0, T: 0 };
+    cells.forEach(c => { c.textContent = ''; c.disabled = false; c.className = 'cell'; });
+    updateLabels();
+    renderStatus();
+  }
+
+  function updateLabels() {
+    sx.textContent = scores.X;
+    so.textContent = scores.O;
+    st.textContent = scores.T;
+    oLabel.firstChild.textContent = modeSel.value === 'cpu' ? 'CPU (O)' : 'Player 2 (O)';
+  }
+
+  function renderStatus() {
+    if (over) return;
+    if (modeSel.value === 'cpu') statusEl.textContent = turn === 'X' ? 'Your turn (X)' : 'CPU is thinking...';
+    else statusEl.textContent = `Player ${turn}'s turn`;
+  }
+
+  function winner(b) {
+    for (const line of WINS) {
+      const [a,b1,c] = line;
+      if (b[a] && b[a] === b[b1] && b[a] === b[c]) return { player: b[a], line };
+    }
+    if (b.every(Boolean)) return { player: 'T', line: null };
+    return null;
+  }
+
+  function end(result) {
+    over = true;
+    if (result.player === 'T') {
+      statusEl.textContent = "It's a tie!";
+      scores.T++;
+    } else {
+      if (modeSel.value === 'cpu') statusEl.textContent = result.player === 'X' ? 'You win!' : 'CPU wins!';
+      else statusEl.textContent = `Player ${result.player} wins!`;
+      scores[result.player]++;
+      if (result.line) result.line.forEach(i => cells[i].classList.add('win'));
+    }
+    cells.forEach(c => c.disabled = true);
+    updateLabels();
+  }
+
+  function makeMove(i, player) {
+    if (over || board[i]) return false;
+    board[i] = player;
+    cells[i].textContent = player;
+    cells[i].classList.add(player.toLowerCase());
+    cells[i].disabled = true;
+    const res = winner(board);
+    if (res) { end(res); return true; }
+    turn = player === 'X' ? 'O' : 'X';
+    renderStatus();
+    return true;
+  }
+
+  function emptyIndices(b) { return b.map((v,i) => v ? null : i).filter(v => v !== null); }
+
+  function minimax(b, isMax) {
+    const res = winner(b);
+    if (res) {
+      if (res.player === 'O') return 10;
+      if (res.player === 'X') return -10;
+      return 0;
+    }
+    const empties = emptyIndices(b);
+    if (isMax) {
+      let best = -Infinity;
+      for (const i of empties) { b[i] = 'O'; best = Math.max(best, minimax(b, false)); b[i] = null; }
+      return best;
+    } else {
+      let best = Infinity;
+      for (const i of empties) { b[i] = 'X'; best = Math.min(best, minimax(b, true)); b[i] = null; }
+      return best;
+    }
+  }
+
+  function cpuMove() {
+    if (over || turn !== 'O' || modeSel.value !== 'cpu') return;
+    const empties = emptyIndices(board);
+    let bestScore = -Infinity;
+    let move = empties[Math.floor(Math.random() * empties.length)];
+    // perfect play with small randomness on first move for variety
+    if (empties.length === 9) { move = 4; }
+    else {
+      for (const i of empties) {
+        board[i] = 'O';
+        const s = minimax(board, false);
+        board[i] = null;
+        if (s > bestScore) { bestScore = s; move = i; }
+      }
+    }
+    makeMove(move, 'O');
+  }
+
+  cells.forEach(cell => cell.addEventListener('click', () => {
+    const i = Number(cell.dataset.i);
+    if (over || board[i]) return;
+    if (modeSel.value === 'cpu') {
+      if (turn !== 'X') return;
+      makeMove(i, 'X');
+      if (!over) setTimeout(cpuMove, 220);
+    } else {
+      makeMove(i, turn);
+    }
+  }));
+
+  restartBtn.addEventListener('click', () => init(false));
+  resetScoreBtn.addEventListener('click', () => init(true));
+  modeSel.addEventListener('change', () => { init(true); });
+
+  init(true);
+})();
+</script>
+</body>
+</html>

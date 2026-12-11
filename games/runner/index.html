@@ -1,0 +1,288 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+  <meta name="theme-color" content="#d7b06a">
+  <title>Dino Run</title>
+  <style>
+    * { box-sizing: border-box; }
+    html, body { margin: 0; height: 100%; overflow: hidden; }
+    body {
+      display: grid; place-items: center;
+      background: radial-gradient(900px 600px at 50% 0%, #f6e6bf 0%, #d7c79a 55%, #bfa46a 100%);
+      color: #4a3f28; font-family: "Trebuchet MS", "Segoe UI", system-ui, sans-serif;
+      user-select: none; -webkit-tap-highlight-color: transparent;
+    }
+    .wrap { width: min(96vw, 900px); padding: 14px; }
+    .top { display: flex; justify-content: space-between; align-items: flex-end; gap: 12px; margin-bottom: 10px; flex-wrap: wrap; }
+    .back { color: #6a5732; text-decoration: none; font-size: 14px; display: inline-block; margin-bottom: 6px; }
+    .back:hover { text-decoration: underline; }
+    h1 { margin: 0; font-size: 34px; line-height: 1; }
+    .sub { margin: 6px 0 0; color: #6b5a3a; font-size: 14px; }
+    .stats { display: flex; gap: 8px; }
+    .pill { background: rgba(255,255,255,0.45); border: 1px solid rgba(90,70,30,0.15); padding: 8px 12px; border-radius: 10px; min-width: 84px; text-align: center; font-size: 13px; color: #6b5a3a; }
+    .pill b { display: block; color: #3e321a; font-size: 22px; margin-top: 2px; }
+    .board { position: relative; width: 100%; aspect-ratio: 16 / 6; min-height: 220px; background: linear-gradient(#dff3ff 0%, #dff3ff 62%, #f0e2b8 62%, #e6d39d 100%); border-radius: 14px; overflow: hidden; box-shadow: 0 18px 50px rgba(74,58,36,0.2); border: 2px solid rgba(90,70,30,0.12); }
+    canvas { display: block; width: 100%; height: 100%; touch-action: none; }
+    .overlay { position: absolute; inset: 0; display: grid; place-items: center; background: rgba(246, 236, 206, 0.25); pointer-events: none; padding: 20px; }
+    .overlay.hidden { display: none; }
+    .panel { background: rgba(255, 250, 236, 0.9); border: 1px solid rgba(90,70,30,0.15); padding: 20px 24px; border-radius: 14px; text-align: center; }
+    .panel h2 { margin: 0 0 8px; font-size: 30px; color: #4a3f28; }
+    .panel p { margin: 0; color: #6b5a3a; }
+    .controls { margin-top: 10px; display: flex; justify-content: space-between; align-items: center; gap: 10px; color: #6b5a3a; font-size: 13px; flex-wrap: wrap; }
+    button { font: inherit; color: #4a3f28; background: rgba(255,255,255,0.55); border: 1px solid rgba(90,70,30,0.2); padding: 9px 12px; border-radius: 10px; cursor: pointer; }
+    button:hover { background: rgba(255,255,255,0.8); }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="top">
+      <div>
+        <a class="back" href="../../">&larr; Back</a>
+        <h1>Dino Run</h1>
+        <p class="sub">Jump over obstacles and survive as long as you can.</p>
+      </div>
+      <div class="stats">
+        <div class="pill">Score<b id="score">0</b></div>
+        <div class="pill">Best<b id="best">0</b></div>
+      </div>
+    </div>
+    <div class="board" id="board">
+      <canvas id="c" width="960" height="360" aria-label="Dino runner game" role="img"></canvas>
+      <div class="overlay" id="overlay">
+        <div class="panel">
+          <h2 id="overTitle">Dino Run</h2>
+          <p id="overText">Press Space / Up or tap to jump.</p>
+        </div>
+      </div>
+    </div>
+    <div class="controls">
+      <div>Space / Up / W to jump. Tap or click also works.</div>
+      <button id="restartBtn" type="button">Restart</button>
+    </div>
+  </div>
+<script>
+(() => {
+  'use strict';
+  const canvas = document.getElementById('c');
+  const ctx = canvas.getContext('2d');
+  const W = canvas.width, H = canvas.height;
+  const GROUND_Y = 290;
+  const scoreEl = document.getElementById('score');
+  const bestEl = document.getElementById('best');
+  const overlay = document.getElementById('overlay');
+  const overTitle = document.getElementById('overTitle');
+  const overText = document.getElementById('overText');
+  const board = document.getElementById('board');
+  const BEST_KEY = 'mini-arcade-dino-best';
+
+  let dino, obstacles, clouds, score, best, speed, spawnTimer, gameOver, started, last, groundX;
+
+  function loadBest() { try { best = parseInt(localStorage.getItem(BEST_KEY), 10) || 0; } catch (_) { best = 0; } }
+  function saveBest() { try { localStorage.setItem(BEST_KEY, String(best)); } catch (_) {} }
+
+  function reset() {
+    dino = { x: 90, y: GROUND_Y - 52, w: 44, h: 52, vy: 0, onGround: true, leg: 0 };
+    obstacles = [];
+    clouds = [
+      {x: 120, y: 70, w: 70}, {x: 420, y: 50, w: 90}, {x: 760, y: 85, w: 60}
+    ];
+    score = 0; speed = 320; spawnTimer = 0; gameOver = false; started = false; last = 0; groundX = 0;
+    scoreEl.textContent = '0';
+    bestEl.textContent = String(best);
+    show('Dino Run', 'Press Space / Up or tap to jump.');
+    draw();
+  }
+
+  function show(t, m) { overTitle.textContent = t; overText.textContent = m; overlay.classList.remove('hidden'); }
+  function hide() { overlay.classList.add('hidden'); }
+
+  function jump() {
+    if (gameOver) { reset(); started = true; hide(); return; }
+    if (!started) { started = true; hide(); }
+    if (dino.onGround) {
+      dino.vy = -760;
+      dino.onGround = false;
+    }
+  }
+
+  function spawnObstacle() {
+    const type = Math.random() < 0.25 ? 'double' : 'cactus';
+    if (type === 'double') {
+      obstacles.push({ x: W + 20, y: GROUND_Y - 46, w: 24, h: 46 });
+      obstacles.push({ x: W + 50, y: GROUND_Y - 38, w: 20, h: 38 });
+    } else {
+      const h = 30 + Math.random() * 35;
+      const w = 18 + Math.random() * 16;
+      obstacles.push({ x: W + 20, y: GROUND_Y - h, w, h });
+    }
+  }
+
+  function rectsOverlap(a, b) {
+    return a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;
+  }
+
+  function update(dt) {
+    if (!started || gameOver) return;
+    speed = Math.min(760, speed + dt * 8);
+    score += dt * 10;
+    const shown = Math.floor(score);
+    scoreEl.textContent = String(shown);
+    if (shown > best) { best = shown; bestEl.textContent = String(best); saveBest(); }
+
+    dino.vy += 2200 * dt;
+    dino.y += dino.vy * dt;
+    if (dino.y >= GROUND_Y - dino.h) {
+      dino.y = GROUND_Y - dino.h;
+      dino.vy = 0;
+      dino.onGround = true;
+    }
+    dino.leg += dt * (dino.onGround ? 12 : 2);
+
+    groundX = (groundX + speed * dt) % 40;
+
+    spawnTimer -= dt;
+    if (spawnTimer <= 0) {
+      spawnObstacle();
+      spawnTimer = 0.85 + Math.random() * 0.8 - Math.min(0.35, speed / 3000);
+      if (spawnTimer < 0.55) spawnTimer = 0.55;
+    }
+
+    for (const o of obstacles) o.x -= speed * dt;
+    obstacles = obstacles.filter(o => o.x + o.w > -20);
+
+    for (const c of clouds) {
+      c.x -= speed * dt * 0.2;
+      if (c.x + c.w < -10) { c.x = W + 20 + Math.random() * 120; c.y = 40 + Math.random() * 70; }
+    }
+
+    const dbox = { x: dino.x + 6, y: dino.y + 4, w: dino.w - 12, h: dino.h - 6 };
+    for (const o of obstacles) {
+      const obox = { x: o.x + 3, y: o.y + 2, w: o.w - 6, h: o.h - 2 };
+      if (rectsOverlap(dbox, obox)) {
+        gameOver = true;
+        started = false;
+        show('Game Over', 'Score: ' + Math.floor(score) + ' · Best: ' + best + '. Tap or press Space to retry.');
+        return;
+      }
+    }
+  }
+
+  function drawCloud(c) {
+    ctx.fillStyle = '#ffffff';
+    ctx.beginPath();
+    ctx.ellipse(c.x, c.y, c.w * 0.5, 16, 0, 0, Math.PI * 2);
+    ctx.ellipse(c.x - c.w * 0.28, c.y + 6, c.w * 0.26, 12, 0, 0, Math.PI * 2);
+    ctx.ellipse(c.x + c.w * 0.28, c.y + 8, c.w * 0.24, 11, 0, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  function draw() {
+    ctx.clearRect(0, 0, W, H);
+
+    // sky
+    const sky = ctx.createLinearGradient(0, 0, 0, H);
+    sky.addColorStop(0, '#dff3ff');
+    sky.addColorStop(0.62, '#dff3ff');
+    sky.addColorStop(0.62, '#efe2b8');
+    sky.addColorStop(1, '#e2cd93');
+    ctx.fillStyle = sky;
+    ctx.fillRect(0, 0, W, H);
+
+    // sun
+    ctx.fillStyle = '#ffe08a';
+    ctx.beginPath(); ctx.arc(W - 110, 70, 28, 0, Math.PI * 2); ctx.fill();
+
+    for (const c of clouds) drawCloud(c);
+
+    // ground
+    ctx.strokeStyle = '#8a7650';
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.moveTo(0, GROUND_Y);
+    ctx.lineTo(W, GROUND_Y);
+    ctx.stroke();
+
+    ctx.fillStyle = '#9b8760';
+    for (let x = -groundX; x < W + 40; x += 40) {
+      ctx.fillRect(x, GROUND_Y + 14, 16, 3);
+      ctx.fillRect(x + 18, GROUND_Y + 28, 10, 2);
+    }
+
+    // obstacles
+    for (const o of obstacles) {
+      ctx.fillStyle = '#5e8b4e';
+      roundRect(o.x, o.y, o.w, o.h, 5); ctx.fill();
+      ctx.fillStyle = '#4f7a41';
+      roundRect(o.x + 3, o.y + 4, Math.max(3, o.w - 6), o.h - 8, 3); ctx.fill();
+      // arms
+      if (o.h > 40) {
+        ctx.fillStyle = '#5e8b4e';
+        ctx.fillRect(o.x - 6, o.y + 12, 8, 8);
+        ctx.fillRect(o.x + o.w - 2, o.y + 18, 8, 8);
+      }
+    }
+
+    // dino
+    const d = dino;
+    ctx.fillStyle = '#6a6a62';
+    roundRect(d.x, d.y, d.w, d.h - 10, 8); ctx.fill();
+    // head
+    roundRect(d.x + 10, d.y - 8, 30, 24, 6); ctx.fill();
+    // eye
+    ctx.fillStyle = '#fff';
+    ctx.fillRect(d.x + 30, d.y - 2, 5, 5);
+    ctx.fillStyle = '#2f2f2d';
+    ctx.fillRect(d.x + 32, d.y, 2, 2);
+    // arm
+    ctx.fillStyle = '#6a6a62';
+    ctx.fillRect(d.x + 30, d.y + 18, 10, 5);
+    // tail
+    ctx.fillRect(d.x - 8, d.y + 10, 12, 8);
+    // legs
+    const step = Math.sin(d.leg) > 0 ? 4 : -4;
+    ctx.fillStyle = '#5a5a54';
+    if (d.onGround) {
+      ctx.fillRect(d.x + 8, d.y + d.h - 12, 7, 12 + step);
+      ctx.fillRect(d.x + 26, d.y + d.h - 12, 7, 12 - step);
+    } else {
+      ctx.fillRect(d.x + 10, d.y + d.h - 12, 7, 10);
+      ctx.fillRect(d.x + 26, d.y + d.h - 10, 7, 10);
+    }
+
+    // score text
+    ctx.fillStyle = 'rgba(74,63,40,0.35)';
+    ctx.font = '700 18px "Trebuchet MS", sans-serif';
+    ctx.textAlign = 'right';
+    ctx.fillText('HI ' + String(best).padStart(5,'0') + '  ' + String(Math.floor(score)).padStart(5,'0'), W - 20, 30);
+  }
+
+  function roundRect(x,y,w,h,r) {
+    const rr = Math.min(r,w/2,h/2);
+    ctx.beginPath();
+    ctx.moveTo(x+rr,y); ctx.arcTo(x+w,y,x+w,y+h,rr); ctx.arcTo(x+w,y+h,x,y+h,rr); ctx.arcTo(x,y+h,x,y,rr); ctx.arcTo(x,y,x+w,y,rr); ctx.closePath();
+  }
+
+  function frame(ts) {
+    if (!last) last = ts;
+    const dt = Math.min(0.033, (ts - last) / 1000);
+    last = ts;
+    update(dt);
+    draw();
+    requestAnimationFrame(frame);
+  }
+
+  window.addEventListener('keydown', (e) => {
+    if (e.key === ' ' || e.key === 'ArrowUp' || e.key === 'w' || e.key === 'W') { e.preventDefault(); jump(); }
+  });
+  board.addEventListener('pointerdown', (e) => { e.preventDefault(); jump(); });
+  document.getElementById('restartBtn').addEventListener('click', () => { reset(); started = true; hide(); });
+
+  loadBest();
+  reset();
+  requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>

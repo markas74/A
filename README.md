@@ -1,26 +1,23 @@
-# Flappy Bird
+# Mini Arcade
 
-A tiny, dependency-free Flappy Bird clone that runs entirely in the browser.
+A small, dependency-free browser game hub that runs entirely on GitHub Pages.
 
 **Play it here:** https://markas74.github.io/A/
 
-## Controls
+## Games
 
-| Action | Input |
-| --- | --- |
-| Flap / start | Tap, click, `Space`, `↑`, or `W` |
-| Restart | Tap/click after crashing |
-| Mute | Speaker button or `M` |
-| Pause | Switch tabs or click away |
+- **Flappy Bird** (`/games/flappy/`) - Tap/space to flap through pipes.
+- **Snake** (`/games/snake/`) - Arrow keys/WASD/swipe to eat apples and grow.
+- **2048** (`/games/2048/`) - Arrow keys/WASD/swipe to merge tiles.
+- **Pong** (`/games/pong/`) - Mouse/touch/keyboard paddle vs CPU.
 
-## Features
+## Why this works well on restricted networks
 
-- Smooth canvas rendering with a parallax sky, hills, and scrolling ground
-- Responsive layout that works on phones and desktops
-- Increasing speed and tighter pipe gaps as your score grows
-- Locally saved best score (`localStorage`)
-- Procedural sound effects with a mute toggle
-- Pause on tab switch, plus a game-over panel with score and best
+- No external scripts, fonts, images, or CDNs (everything is inline in each HTML file).
+- No trackers or third-party embeds.
+- Static files served from your own GitHub Pages URL.
+
+Blocking depends on the network/filter rules, so no site can be guaranteed "unblocked" everywhere. Hosting this on **your own** GitHub Pages repo/domain usually gives you the best chance.
 
 ## Run locally
 
@@ -31,7 +28,19 @@ python3 -m http.server 8000
 # then visit http://localhost:8000
 ```
 
+## Project structure
+
+```text
+.
+├── index.html          # Arcade homepage
+├── games/
+│   ├── flappy/         # Flappy Bird
+│   ├── snake/          # Snake
+│   ├── 2048/           # 2048
+│   └── pong/           # Pong
+└── .nojekyll
+```
+
 ## Deploy
 
-The site is served by GitHub Pages from the `main` branch root. Push to `main` and
-Pages redeploys automatically.
+This site is served by GitHub Pages from the `main` branch root. Push to `main` and Pages redeploys automatically.

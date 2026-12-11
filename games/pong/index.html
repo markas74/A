@@ -1,0 +1,419 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+  <meta name="theme-color" content="#111827">
+  <title>Pong</title>
+  <style>
+    * { box-sizing: border-box; }
+    html, body { margin: 0; height: 100%; overflow: hidden; }
+    body {
+      display: grid;
+      place-items: center;
+      background: radial-gradient(900px 600px at 50% 0%, #24324a 0%, #0f1520 70%);
+      color: #eef4fb;
+      font-family: "Trebuchet MS", "Segoe UI", system-ui, sans-serif;
+      user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .wrap { width: min(96vw, 860px); padding: 14px; }
+    .top { display: flex; justify-content: space-between; align-items: flex-end; gap: 12px; margin-bottom: 10px; }
+    .back { color: #9cc6ff; text-decoration: none; font-size: 14px; display: inline-block; margin-bottom: 6px; }
+    .back:hover { text-decoration: underline; }
+    h1 { margin: 0; font-size: 34px; line-height: 1; }
+    .sub { margin: 6px 0 0; color: #b7c8da; font-size: 14px; }
+    .scoreboard { display: flex; align-items: center; gap: 12px; font-weight: 800; }
+    .score {
+      min-width: 72px;
+      text-align: center;
+      background: rgba(255,255,255,0.08);
+      border: 1px solid rgba(255,255,255,0.1);
+      padding: 10px 12px;
+      border-radius: 10px;
+    }
+    .score .name { display: block; font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; color: #b7c8da; margin-bottom: 4px; }
+    .score .num { display: block; font-size: 30px; line-height: 1; }
+    .board {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 16 / 10;
+      background: #0b6b4f;
+      border-radius: 14px;
+      overflow: hidden;
+      box-shadow: 0 20px 60px rgba(0,0,0,0.35);
+      border: 4px solid rgba(255,255,255,0.12);
+    }
+    canvas { display: block; width: 100%; height: 100%; touch-action: none; cursor: none; }
+    .overlay {
+      position: absolute; inset: 0; display: grid; place-items: center;
+      background: rgba(8, 16, 24, 0.28); pointer-events: none; padding: 20px;
+    }
+    .overlay.hidden { display: none; }
+    .panel {
+      background: rgba(10, 20, 30, 0.78);
+      border: 1px solid rgba(255,255,255,0.12);
+      padding: 22px 26px;
+      border-radius: 14px;
+      text-align: center;
+      backdrop-filter: blur(4px);
+    }
+    .panel h2 { margin: 0 0 8px; font-size: 32px; }
+    .panel p { margin: 0; color: #d2deea; }
+    .controls {
+      margin-top: 10px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      color: #b7c8da;
+      font-size: 13px;
+      flex-wrap: wrap;
+    }
+    .btns { display: flex; gap: 8px; }
+    button, select {
+      font: inherit;
+      color: #eef4fb;
+      background: rgba(255,255,255,0.1);
+      border: 1px solid rgba(255,255,255,0.16);
+      padding: 9px 12px;
+      border-radius: 10px;
+      cursor: pointer;
+    }
+    button:hover, select:hover { background: rgba(255,255,255,0.16); }
+    select option { color: #111; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="top">
+      <div>
+        <a class="back" href="../../">&larr; Back</a>
+        <h1>Pong</h1>
+        <p class="sub">First to 7 wins. Move with mouse, touch, or Up/Down keys.</p>
+      </div>
+      <div class="scoreboard">
+        <div class="score"><span class="name">You</span><span class="num" id="pScore">0</span></div>
+        <div class="score"><span class="name">CPU</span><span class="num" id="cScore">0</span></div>
+      </div>
+    </div>
+
+    <div class="board" id="board">
+      <canvas id="c" width="800" height="500" aria-label="Pong game" role="img"></canvas>
+      <div class="overlay" id="overlay">
+        <div class="panel">
+          <h2 id="overTitle">Pong</h2>
+          <p id="overText">Click, tap, or press Space to serve.</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="controls">
+      <div>Controls: mouse / touch drag / <strong>W S</strong> or <strong>Up Down</strong></div>
+      <div class="btns">
+        <label style="display:flex;align-items:center;gap:8px;">Difficulty
+          <select id="difficulty">
+            <option value="easy">Easy</option>
+            <option value="normal" selected>Normal</option>
+            <option value="hard">Hard</option>
+          </select>
+        </label>
+        <button id="restartBtn" type="button">Restart</button>
+      </div>
+    </div>
+  </div>
+
+<script>
+(() => {
+  'use strict';
+  const canvas = document.getElementById('c');
+  const ctx = canvas.getContext('2d');
+  const W = canvas.width;
+  const H = canvas.height;
+  const pScoreEl = document.getElementById('pScore');
+  const cScoreEl = document.getElementById('cScore');
+  const overlay = document.getElementById('overlay');
+  const overTitle = document.getElementById('overTitle');
+  const overText = document.getElementById('overText');
+  const diffSel = document.getElementById('difficulty');
+  const restartBtn = document.getElementById('restartBtn');
+  const board = document.getElementById('board');
+
+  const PADDLE_W = 12;
+  const PADDLE_H = 90;
+  const BALL_R = 9;
+  const WIN_SCORE = 7;
+
+  const DIFFS = {
+    easy:   { cpuSpeed: 260, ballSpeed: 360, spin: 0.18 },
+    normal: { cpuSpeed: 340, ballSpeed: 430, spin: 0.22 },
+    hard:   { cpuSpeed: 430, ballSpeed: 500, spin: 0.26 }
+  };
+
+  let player, cpu, ball, pScore, cScore, serving, running, gameOver, last, keys, diff;
+
+  function settings() { return DIFFS[diffSel.value] || DIFFS.normal; }
+
+  function resetBall(towardPlayer) {
+    diff = settings();
+    ball = {
+      x: W / 2,
+      y: H / 2,
+      r: BALL_R,
+      vx: 0,
+      vy: 0,
+      speed: diff.ballSpeed
+    };
+    serving = true;
+    // serve after short pause via overlay text; actual launch on action
+    ball.dir = towardPlayer ? -1 : 1;
+  }
+
+  function launchBall() {
+    if (!serving || gameOver) return;
+    diff = settings();
+    const angle = (Math.random() * 0.9 - 0.45); // radians-ish factor
+    const dir = ball.dir;
+    ball.speed = diff.ballSpeed;
+    ball.vx = dir * ball.speed * Math.cos(angle);
+    ball.vy = ball.speed * Math.sin(angle);
+    serving = false;
+    overlay.classList.add('hidden');
+    running = true;
+  }
+
+  function resetMatch() {
+    pScore = 0;
+    cScore = 0;
+    player = { x: 28, y: H / 2 - PADDLE_H / 2, w: PADDLE_W, h: PADDLE_H, vy: 0 };
+    cpu = { x: W - 28 - PADDLE_W, y: H / 2 - PADDLE_H / 2, w: PADDLE_W, h: PADDLE_H, vy: 0 };
+    keys = {};
+    gameOver = false;
+    running = false;
+    resetBall(Math.random() < 0.5);
+    showOverlay('Pong', 'Click, tap, or press Space to serve.');
+    sync();
+    draw();
+  }
+
+  function sync() {
+    pScoreEl.textContent = String(pScore);
+    cScoreEl.textContent = String(cScore);
+  }
+
+  function showOverlay(title, text) {
+    overTitle.textContent = title;
+    overText.textContent = text;
+    overlay.classList.remove('hidden');
+  }
+
+  function clamp(v, min, max) { return Math.max(min, Math.min(max, v)); }
+
+  function update(dt) {
+    diff = settings();
+    // player movement (keyboard)
+    const speed = 520;
+    let move = 0;
+    if (keys['ArrowUp'] || keys['w'] || keys['W']) move -= 1;
+    if (keys['ArrowDown'] || keys['s'] || keys['S']) move += 1;
+    if (move !== 0) {
+      player.y += move * speed * dt;
+    }
+    player.y = clamp(player.y, 10, H - player.h - 10);
+
+    // CPU AI
+    const target = ball.y - cpu.h / 2;
+    const cpuMax = diff.cpuSpeed * dt;
+    const delta = target - cpu.y;
+    if (Math.abs(delta) > 6) {
+      cpu.y += clamp(delta, -cpuMax, cpuMax);
+    }
+    // add slight imperfection when ball moving away
+    if (ball.vx < 0) {
+      cpu.y += clamp((H / 2 - cpu.h / 2 - cpu.y), -cpuMax * 0.35, cpuMax * 0.35);
+    }
+    cpu.y = clamp(cpu.y, 10, H - cpu.h - 10);
+
+    if (serving) {
+      ball.x = W / 2;
+      ball.y = H / 2;
+      return;
+    }
+
+    ball.x += ball.vx * dt;
+    ball.y += ball.vy * dt;
+
+    // top/bottom walls
+    if (ball.y - ball.r < 10) { ball.y = 10 + ball.r; ball.vy *= -1; }
+    if (ball.y + ball.r > H - 10) { ball.y = H - 10 - ball.r; ball.vy *= -1; }
+
+    // paddle collisions
+    // player
+    if (ball.vx < 0 && ball.x - ball.r <= player.x + player.w && ball.x - ball.r > player.x - 4) {
+      if (ball.y >= player.y - ball.r && ball.y <= player.y + player.h + ball.r) {
+        reflect(player, 1);
+      }
+    }
+    // cpu
+    if (ball.vx > 0 && ball.x + ball.r >= cpu.x && ball.x + ball.r < cpu.x + cpu.w + 4) {
+      if (ball.y >= cpu.y - ball.r && ball.y <= cpu.y + cpu.h + ball.r) {
+        reflect(cpu, -1);
+      }
+    }
+
+    // scoring
+    if (ball.x < -30) {
+      cScore++;
+      sync();
+      scorePoint(false);
+    } else if (ball.x > W + 30) {
+      pScore++;
+      sync();
+      scorePoint(true);
+    }
+  }
+
+  function reflect(paddle, dirSign) {
+    diff = settings();
+    const rel = (ball.y - (paddle.y + paddle.h / 2)) / (paddle.h / 2);
+    const clamped = clamp(rel, -1, 1);
+    const maxAngle = 1.0; // radians
+    const angle = clamped * maxAngle;
+    ball.speed = Math.min(ball.speed * 1.03, diff.ballSpeed * 1.6);
+    ball.vx = dirSign * ball.speed * Math.cos(angle);
+    ball.vy = ball.speed * Math.sin(angle);
+    // nudge out
+    if (dirSign === 1) ball.x = paddle.x + paddle.w + ball.r;
+    else ball.x = paddle.x - ball.r;
+  }
+
+  function scorePoint(playerWonPoint) {
+    if (pScore >= WIN_SCORE || cScore >= WIN_SCORE) {
+      gameOver = true;
+      running = false;
+      serving = false;
+      const win = pScore >= WIN_SCORE;
+      showOverlay(win ? 'You Win!' : 'CPU Wins', 'Score ' + pScore + ' - ' + cScore + '. Click or press Space to play again.');
+      return;
+    }
+    resetBall(!playerWonPoint); // ball goes toward the one who got scored on
+    running = false;
+    showOverlay('Point!', (playerWonPoint ? 'You scored.' : 'CPU scored.') + ' Click or press Space to serve.');
+  }
+
+  function drawCourt() {
+    // field
+    ctx.clearRect(0, 0, W, H);
+    ctx.fillStyle = '#0b6b4f';
+    ctx.fillRect(0, 0, W, H);
+
+    // border
+    ctx.strokeStyle = 'rgba(255,255,255,0.7)';
+    ctx.lineWidth = 4;
+    ctx.strokeRect(10, 10, W - 20, H - 20);
+
+    // middle line
+    ctx.setLineDash([10, 12]);
+    ctx.beginPath();
+    ctx.moveTo(W / 2, 14);
+    ctx.lineTo(W / 2, H - 14);
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    // center circle
+    ctx.beginPath();
+    ctx.arc(W / 2, H / 2, 54, 0, Math.PI * 2);
+    ctx.stroke();
+
+    // score
+    ctx.fillStyle = 'rgba(255,255,255,0.18)';
+    ctx.font = '700 72px "Trebuchet MS", sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(String(pScore), W * 0.35, 72);
+    ctx.fillText(String(cScore), W * 0.65, 72);
+  }
+
+  function draw() {
+    drawCourt();
+
+    // paddles
+    ctx.fillStyle = '#f2f7fb';
+    roundRect(player.x, player.y, player.w, player.h, 5);
+    ctx.fill();
+    roundRect(cpu.x, cpu.y, cpu.w, cpu.h, 5);
+    ctx.fill();
+
+    // ball
+    ctx.fillStyle = '#ffe36e';
+    ctx.beginPath();
+    ctx.arc(ball.x, ball.y, ball.r, 0, Math.PI * 2);
+    ctx.fill();
+
+    // small highlight
+    ctx.fillStyle = 'rgba(255,255,255,0.45)';
+    ctx.beginPath();
+    ctx.arc(ball.x - 3, ball.y - 3, ball.r * 0.35, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  function roundRect(x, y, w, h, r) {
+    const rr = Math.min(r, w/2, h/2);
+    ctx.beginPath();
+    ctx.moveTo(x + rr, y);
+    ctx.arcTo(x + w, y, x + w, y + h, rr);
+    ctx.arcTo(x + w, y + h, x, y + h, rr);
+    ctx.arcTo(x, y + h, x, y, rr);
+    ctx.arcTo(x, y, x + w, y, rr);
+    ctx.closePath();
+  }
+
+  function frame(ts) {
+    if (!last) last = ts;
+    const dt = Math.min(0.033, (ts - last) / 1000);
+    last = ts;
+    if (!gameOver) update(dt);
+    draw();
+    requestAnimationFrame(frame);
+  }
+
+  function handleAction() {
+    if (gameOver) {
+      resetMatch();
+      return;
+    }
+    launchBall();
+  }
+
+  // Input
+  window.addEventListener('keydown', (e) => {
+    if (['ArrowUp','ArrowDown',' ','w','s','W','S'].includes(e.key)) e.preventDefault();
+    keys[e.key] = true;
+    if (e.key === ' ' || e.key === 'Enter') handleAction();
+  });
+  window.addEventListener('keyup', (e) => { keys[e.key] = false; });
+
+  function pointerToCanvasY(clientY) {
+    const rect = canvas.getBoundingClientRect();
+    return (clientY - rect.top) * (H / rect.height);
+  }
+
+  board.addEventListener('pointermove', (e) => {
+    const y = pointerToCanvasY(e.clientY);
+    player.y = clamp(y - player.h / 2, 10, H - player.h - 10);
+  });
+  board.addEventListener('pointerdown', (e) => {
+    const y = pointerToCanvasY(e.clientY);
+    player.y = clamp(y - player.h / 2, 10, H - player.h - 10);
+    handleAction();
+  });
+
+  restartBtn.addEventListener('click', resetMatch);
+  diffSel.addEventListener('change', () => { diff = settings(); });
+
+  resetMatch();
+  requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>

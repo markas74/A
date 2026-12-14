@@ -1,0 +1,1136 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0b0a1a">
+  <meta name="color-scheme" content="dark">
+  <title>Markrillion — the rarest answer wins</title>
+  <meta name="description" content="Seven prompts. Name the nichest answer you can. The rarer the answer, the more points you score.">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23120f2b'/%3E%3Ctext x='32' y='46' font-family='Arial,sans-serif' font-size='34' font-weight='bold' text-anchor='middle' fill='%23fbbf24'%3EM%3C/text%3E%3C/svg%3E">
+  <style>
+    :root{
+      --text:#f4f1ff;
+      --muted:#a7a0c8;
+      --line:rgba(255,255,255,.10);
+      --gold:#fbbf24;
+      --t-jayden:#8fa3bf;
+      --t-jj:#4ade80;
+      --t-jk:#38bdf8;
+      --t-smelvin:#a78bfa;
+      --t-oiam:#fbbf24;
+    }
+    *{box-sizing:border-box}
+    [hidden]{display:none !important}
+    html{-webkit-text-size-adjust:100%}
+    body{
+      margin:0;min-height:100dvh;color:var(--text);
+      font-family:"Trebuchet MS","Segoe UI",system-ui,-apple-system,sans-serif;
+      line-height:1.45;
+      background:
+        radial-gradient(1000px 620px at 12% -12%, #2b1650 0%, transparent 65%),
+        radial-gradient(900px 600px at 100% 0%, #0f2f4a 0%, transparent 60%),
+        radial-gradient(900px 560px at 50% 115%, #3c1a30 0%, transparent 65%),
+        linear-gradient(180deg,#121029 0%,#090814 72%);
+      background-attachment:fixed;
+      -webkit-font-smoothing:antialiased;
+    }
+    .blob{position:fixed;border-radius:50%;filter:blur(80px);opacity:.22;pointer-events:none;z-index:0}
+    .blob.one{width:340px;height:340px;background:#7c3aed;top:-120px;left:-80px;animation:drift1 19s ease-in-out infinite}
+    .blob.two{width:300px;height:300px;background:#0ea5e9;top:42%;right:-120px;animation:drift2 23s ease-in-out infinite}
+    .blob.three{width:260px;height:260px;background:#db2777;bottom:-100px;left:20%;animation:drift3 21s ease-in-out infinite}
+    @keyframes drift1{50%{transform:translate(40px,50px) scale(1.15)}}
+    @keyframes drift2{50%{transform:translate(-50px,-40px) scale(1.1)}}
+    @keyframes drift3{50%{transform:translate(30px,-60px) scale(1.2)}}
+    .wrap{position:relative;z-index:1;width:min(100% - 32px, 780px);margin:0 auto;padding:18px 0 48px}
+    .topbar{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:24px}
+    .back{color:#c2bce0;text-decoration:none;font-size:13px;font-weight:700;padding:7px 13px;border-radius:999px;border:1px solid var(--line);background:rgba(255,255,255,.03)}
+    .back:hover{color:#fff;border-color:rgba(255,255,255,.25)}
+    .top-right{display:flex;align-items:center;gap:8px}
+    .best{font-size:12px;font-weight:700;letter-spacing:.04em;color:var(--muted);background:rgba(255,255,255,.04);border:1px solid var(--line);padding:7px 12px;border-radius:999px}
+    .best b{color:var(--gold);font-size:14px;margin-left:3px}
+    .icon-btn{width:36px;height:36px;display:grid;place-items:center;font-size:16px;background:rgba(255,255,255,.04);border:1px solid var(--line);border-radius:50%;cursor:pointer;line-height:1}
+    .icon-btn:hover{border-color:rgba(255,255,255,.28)}
+    .screen{animation:rise .3s ease both}
+    @keyframes rise{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+    .start{text-align:center}
+    .kicker{margin:0 0 8px;font-size:11px;font-weight:800;letter-spacing:.2em;text-transform:uppercase;color:#c4b5fd}
+    .logo{font-size:clamp(46px,11.5vw,94px);line-height:.9;letter-spacing:-.045em;margin:8px 0 18px;font-weight:900}
+    .logo .grad{background:linear-gradient(100deg,#fde68a 0%,#fbbf24 32%,#f472b6 68%,#a78bfa 100%);-webkit-background-clip:text;background-clip:text;color:transparent}
+    .lead{max-width:54ch;margin:0 auto 24px;color:var(--muted);font-size:clamp(15px,2.4vw,17px)}
+    .legend{display:grid;gap:7px;max-width:540px;margin:0 auto 26px;text-align:left}
+    .legend-row{--tier:#fff;display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:12px;padding:9px 14px;border-radius:13px;background:rgba(255,255,255,.035);border:1px solid var(--line)}
+    .dot{width:10px;height:10px;border-radius:50%;background:var(--tier);box-shadow:0 0 14px var(--tier);flex:0 0 auto}
+    .legend-text{display:flex;flex-direction:column;gap:1px;min-width:0}
+    .legend-name{font-size:14px;font-weight:800;letter-spacing:-.01em}
+    .legend-blurb{font-size:11.5px;color:var(--muted)}
+    .legend-pts{font-size:14px;font-weight:900;color:var(--tier);font-variant-numeric:tabular-nums}
+    .fineprint{margin:14px 0 0;font-size:12px;color:#7f79a3}
+    .primary{display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:14px 28px;border:0;border-radius:999px;background:linear-gradient(180deg,#fde68a,#fbbf24 60%,#f59e0b);color:#241a02;font:inherit;font-size:16px;font-weight:900;letter-spacing:.01em;cursor:pointer;box-shadow:0 12px 30px rgba(251,191,36,.22),inset 0 1px 0 rgba(255,255,255,.5);transition:transform .12s ease,box-shadow .12s ease}
+    .primary:hover{transform:translateY(-1px);box-shadow:0 16px 36px rgba(251,191,36,.28),inset 0 1px 0 rgba(255,255,255,.5)}
+    .primary:active{transform:translateY(0)}
+    .primary.wide{width:100%}
+    .ghost{padding:13px 22px;border-radius:999px;border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.04);color:#e9e5ff;font:inherit;font-size:15px;font-weight:800;cursor:pointer}
+    .ghost:hover{border-color:rgba(255,255,255,.4);background:rgba(255,255,255,.07)}
+    .hud{display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:12px;color:var(--muted);flex-wrap:wrap}
+    .round-label b{color:#fff;font-size:14px}
+    .round-label .dim{color:#6f698f}
+    .score-label{font-weight:700;letter-spacing:.03em}
+    .score-label b{color:var(--gold);font-size:19px;font-variant-numeric:tabular-nums}
+    .score-label b.pop{animation:pop .35s ease}
+    @keyframes pop{0%{transform:scale(1)}45%{transform:scale(1.28)}100%{transform:scale(1)}}
+    .dots{display:flex;gap:6px;order:2}
+    .dots i{width:9px;height:9px;border-radius:50%;background:rgba(255,255,255,.14);display:block;transition:background .2s ease,transform .2s ease}
+    .dots i.current{transform:scale(1.25);box-shadow:0 0 0 2px rgba(251,191,36,.75)}
+    .dots i.done{background:var(--tier)}
+    .timer{display:flex;align-items:center;gap:10px;margin:12px 0 16px}
+    .timer-track{flex:1;height:8px;border-radius:999px;background:rgba(255,255,255,.08);overflow:hidden}
+    .timer-fill{height:100%;width:100%;transform-origin:left center;border-radius:999px;background:linear-gradient(90deg,#fbbf24,#f472b6)}
+    .timer.warn .timer-fill{background:linear-gradient(90deg,#f87171,#ef4444)}
+    .timer.warn .time-left{color:#fca5a5}
+    .time-left{min-width:36px;text-align:right;font-size:12px;font-weight:800;color:#cbc4e8;font-variant-numeric:tabular-nums}
+    .card{position:relative;background:linear-gradient(180deg,rgba(255,255,255,.055),rgba(255,255,255,.02));border:1px solid var(--line);border-radius:24px;padding:28px;box-shadow:0 30px 60px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,255,255,.05);overflow:hidden}
+    .prompt{font-size:clamp(26px,6vw,38px);line-height:1.1;letter-spacing:-.02em;margin:6px 0 22px;font-weight:900}
+    .answer-form{display:flex;flex-direction:column;gap:4px}
+    .field-row{display:flex;gap:10px;align-items:stretch}
+    input[type=text]{flex:1;min-width:0;padding:15px 16px;font:inherit;font-size:17px;font-weight:700;color:#fff;background:#0c0a1e;border:2px solid rgba(255,255,255,.12);border-radius:14px;outline:none;transition:border-color .15s ease,box-shadow .15s ease}
+    input[type=text]::placeholder{color:#6d678f;font-weight:600}
+    input[type=text]:focus{border-color:var(--gold);box-shadow:0 0 0 4px rgba(251,191,36,.14)}
+    .form-foot{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;min-height:34px}
+    .error{margin:6px 0 0;font-size:12.5px;font-weight:700;color:#fca5a5}
+    .skip{margin:4px 0 0;padding:6px 2px;border:0;background:none;color:#8b85ad;font:inherit;font-size:12.5px;text-decoration:underline;text-underline-offset:3px;cursor:pointer;flex:0 0 auto}
+    .skip:hover{color:#d8d2f2}
+    .said{margin:0 0 4px;font-size:11px;font-weight:800;letter-spacing:.16em;text-transform:uppercase;color:#8b85ad}
+    .answer{font-size:clamp(24px,5.5vw,34px);font-weight:900;letter-spacing:-.02em;margin:0 0 14px;word-break:break-word;overflow-wrap:anywhere}
+    .badge{--tier:#fbbf24;display:inline-flex;align-items:baseline;gap:12px;padding:9px 17px;border-radius:999px;font-weight:900;border:1px solid color-mix(in srgb,var(--tier) 55%,transparent);background:color-mix(in srgb,var(--tier) 15%,transparent);color:var(--tier);margin-bottom:10px}
+    .badge .pts{font-size:22px;color:#fff;font-variant-numeric:tabular-nums}
+    .reveal-note{margin:0 0 20px;color:var(--muted);font-size:13.5px}
+    .ladder-label{margin:0 0 8px;font-size:11px;font-weight:800;letter-spacing:.16em;text-transform:uppercase;color:#8b85ad}
+    .ladder{display:grid;gap:5px;margin:0 0 20px}
+    .tier-row{--tier:#fff;display:grid;grid-template-columns:1fr auto;align-items:center;gap:2px 12px;padding:8px 12px;border-radius:11px;border:1px solid transparent;opacity:.5;transition:opacity .2s ease,background .2s ease}
+    .tier-row.hit{opacity:1;border-color:color-mix(in srgb,var(--tier) 45%,transparent);background:color-mix(in srgb,var(--tier) 11%,transparent)}
+    .tier-head{display:flex;align-items:center;gap:8px;min-width:0}
+    .tier-name{font-size:12.5px;font-weight:800}
+    .tier-row.hit .tier-name{color:var(--tier)}
+    .tier-pts{font-size:11px;font-weight:800;color:#8b85ad;font-variant-numeric:tabular-nums}
+    .tier-chips{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:4px;margin-top:3px}
+    .chip{font-size:11px;padding:2px 8px;border-radius:999px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.07);color:#cfc9e8;text-transform:capitalize}
+    .chip.you{background:var(--tier);border-color:transparent;color:#0b0a1a;font-weight:900}
+    .result{position:relative;text-align:center}
+    .total{font-size:clamp(62px,17vw,104px);font-weight:900;line-height:.92;letter-spacing:-.05em;background:linear-gradient(180deg,#fff 20%,#fbbf24 100%);-webkit-background-clip:text;background-clip:text;color:transparent;font-variant-numeric:tabular-nums}
+    .total small{font-size:.26em;letter-spacing:-.01em;-webkit-text-fill-color:#8b85ad;color:#8b85ad}
+    .rank{margin:8px 0 4px;font-size:clamp(22px,5vw,30px);letter-spacing:-.02em}
+    .rank-note{margin:0 0 6px;color:var(--muted);font-size:14px}
+    .best-line{margin:0 0 12px;font-size:12.5px;font-weight:700;color:var(--gold);min-height:18px}
+    .counts{display:flex;justify-content:center;flex-wrap:wrap;gap:6px;margin:0 0 22px}
+    .count{--tier:#fff;font-size:11.5px;font-weight:800;padding:5px 10px;border-radius:999px;border:1px solid color-mix(in srgb,var(--tier) 45%,transparent);background:color-mix(in srgb,var(--tier) 12%,transparent);color:color-mix(in srgb,var(--tier) 82%,#fff)}
+    .result-card{text-align:left}
+    .review{display:grid;gap:5px;margin:0 0 18px}
+    .review-row{--tier:#fff;display:flex;align-items:center;gap:10px;padding:7px 10px;border-radius:9px;background:rgba(255,255,255,.03)}
+    .review-text{display:flex;flex-direction:column;min-width:0;flex:1}
+    .review-prompt{font-size:10.5px;letter-spacing:.08em;text-transform:uppercase;color:#8b85ad;font-weight:700}
+    .review-answer{font-size:13px;font-weight:800;overflow-wrap:anywhere}
+    .review-pts{font-size:12px;font-weight:900;color:var(--tier);font-variant-numeric:tabular-nums}
+    .result-actions{display:flex;flex-wrap:wrap;gap:10px}
+    .result-actions .primary,.result-actions .ghost{flex:1;min-width:140px}
+    .toast{position:fixed;left:50%;bottom:22px;transform:translate(-50%,16px);z-index:60;background:#fbbf24;color:#1a1300;font-size:13px;font-weight:900;padding:11px 18px;border-radius:999px;opacity:0;pointer-events:none;transition:opacity .2s ease,transform .2s ease;box-shadow:0 12px 30px rgba(0,0,0,.4)}
+    .toast.show{opacity:1;transform:translate(-50%,0)}
+    .confetti{position:absolute;top:-14px;width:8px;height:14px;border-radius:2px;pointer-events:none;z-index:4;animation:fall 2.2s linear forwards}
+    @keyframes fall{to{transform:translateY(115vh) rotate(560deg);opacity:.7}}
+    .sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
+    @media (max-width:560px){
+      .card{padding:20px;border-radius:20px}
+      .field-row{flex-wrap:wrap}
+      .field-row .primary{width:100%;padding:13px 20px}
+      .result-card .ladder-label{margin-top:2px}
+      .dots{order:0}
+    }
+    @media (prefers-reduced-motion: reduce){
+      *,*::before,*::after{animation-duration:.001ms !important;animation-iteration-count:1 !important;transition-duration:.001ms !important}
+      .blob{animation:none}
+    }
+  </style>
+</head>
+<body>
+  <div class="blob one" aria-hidden="true"></div>
+  <div class="blob two" aria-hidden="true"></div>
+  <div class="blob three" aria-hidden="true"></div>
+
+  <main class="wrap">
+    <header class="topbar">
+      <a class="back" href="../../">&larr; Arcade</a>
+      <div class="top-right">
+        <span class="best">Best <b id="bestPill">0</b></span>
+        <button class="icon-btn" id="soundBtn" type="button" aria-pressed="true" aria-label="Sound on" title="Sound on">&#128266;</button>
+      </div>
+    </header>
+
+    <section class="screen start" id="startScreen">
+      <p class="kicker">7 prompts &middot; rarest answer wins</p>
+      <h1 class="logo">MARK<span class="grad">RILLION</span></h1>
+      <p class="lead">Everyone can name a colour. The points go to the colour nobody else will say. The rarer your answer, the bigger the haul.</p>
+
+      <div class="legend" id="legend" aria-label="Scoring tiers"></div>
+
+      <button class="primary" id="startBtn" type="button">Start game</button>
+      <p class="fineprint">30 seconds per prompt &middot; 7 prompts per game &middot; scored against Mark&rsquo;s answer book</p>
+    </section>
+
+    <section class="screen" id="gameScreen" hidden>
+      <div class="hud">
+        <div class="round-label">Round <b id="roundNum">1</b><span class="dim"> / 7</span></div>
+        <div class="dots" id="dots" aria-hidden="true"></div>
+        <div class="score-label"><b id="scoreVal">0</b> pts</div>
+      </div>
+      <div class="timer" id="timerWrap">
+        <div class="timer-track"><div class="timer-fill" id="timerFill"></div></div>
+        <span class="time-left" id="timeLeft">30s</span>
+      </div>
+
+      <div class="card">
+        <div id="askView">
+          <p class="kicker" id="promptKicker">Round 1 of 7</p>
+          <h2 class="prompt" id="promptText">Name a colour</h2>
+          <form class="answer-form" id="answerForm" autocomplete="off" novalidate>
+            <div class="field-row">
+              <label class="sr-only" for="answerInput">Your answer</label>
+              <input id="answerInput" name="answer" type="text" maxlength="48" placeholder="Type your answer&hellip;" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="done">
+              <button class="primary" id="submitBtn" type="submit">Lock it in</button>
+            </div>
+            <div class="form-foot">
+              <p class="error" id="inputError" role="alert"></p>
+              <button class="skip" id="skipBtn" type="button">Skip this one</button>
+            </div>
+          </form>
+        </div>
+
+        <div id="revealView" hidden>
+          <p class="kicker" id="saidLabel">You said</p>
+          <p class="answer" id="answerText">&mdash;</p>
+          <div class="badge" id="tierBadge"><span id="tierName">One in a Mark</span><span class="pts" id="tierPts">+100</span></div>
+          <p class="reveal-note" id="revealNote"></p>
+          <p class="ladder-label">Where the answers landed</p>
+          <div class="ladder" id="ladder"></div>
+          <button class="primary wide" id="nextBtn" type="button">Next prompt</button>
+        </div>
+      </div>
+    </section>
+
+    <section class="screen result" id="resultScreen" hidden>
+      <p class="kicker">Final score</p>
+      <div class="total"><span id="finalScore">0</span><small> / 700</small></div>
+      <h2 class="rank" id="rankName">Certified Jayden</h2>
+      <p class="rank-note" id="rankNote"></p>
+      <p class="best-line" id="bestLine"></p>
+      <div class="counts" id="counts"></div>
+
+      <div class="card result-card">
+        <p class="ladder-label">Your seven answers</p>
+        <div class="review" id="review"></div>
+        <div class="result-actions">
+          <button class="primary" id="againBtn" type="button">Play again</button>
+          <button class="ghost" id="shareBtn" type="button">Share result</button>
+        </div>
+      </div>
+
+      <p class="fineprint">Rarest answer wins. Prompts are shuffled every run, so no two games are the same.</p>
+    </section>
+  </main>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script>
+    (() => {
+      'use strict';
+
+      const ROUNDS = 7;
+      const SECONDS = 30;
+      const BEST_KEY = 'markrillion.best';
+      const SOUND_KEY = 'markrillion.sound';
+
+      // ---- Scoring tiers -------------------------------------------------
+      const TIERS = [
+        { key: 'jayden',      name: 'Jayden',        pts: 10,  emoji: '\u2b1c', color: '#8fa3bf', blurb: 'the obvious answer' },
+        { key: 'joshJenkins', name: 'Josh Jenkins',  pts: 20,  emoji: '\ud83d\udfe9', color: '#4ade80', blurb: 'popular, but not first' },
+        { key: 'joshKim',     name: 'Josh Kim',      pts: 50,  emoji: '\ud83d\udfe6', color: '#38bdf8', blurb: 'you had to think' },
+        { key: 'smelvin',     name: 'Smelvin',       pts: 80,  emoji: '\ud83d\udfea', color: '#a78bfa', blurb: 'proper deep cut' },
+        { key: 'oiam',        name: 'One in a Mark', pts: 100, emoji: '\ud83d\udfe8', color: '#fbbf24', blurb: 'nobody else said it' },
+      ];
+
+      const TIER = Object.fromEntries(TIERS.map(t => [t.key, t]));
+
+      // ---- Spelling shorthands ------------------------------------------
+      const SPELLING = {
+        colour: 'color', colours: 'colors', favourite: 'favorite', favourites: 'favorites',
+        flavour: 'flavor', flavours: 'flavors', neighbour: 'neighbor', neighbours: 'neighbors',
+        harbour: 'harbor', metre: 'meter', metres: 'meters', centre: 'center', theatre: 'theater',
+        grey: 'gray', pyjamas: 'pajamas', doughnut: 'donut', doughnuts: 'donuts',
+        aeroplane: 'airplane', aluminium: 'aluminum', jewellery: 'jewelry',
+        practise: 'practice', licence: 'license', mum: 'mom', mums: 'moms',
+        realise: 'realize', organise: 'organize', recognise: 'recognize', apologise: 'apologize',
+      };
+
+      // ---- The answer book ----------------------------------------------
+      const PROMPTS = [
+        {
+          id: 'colour',
+          prompt: 'Name a colour',
+          answers: {
+            jayden: ['red', 'blue', 'green', 'yellow', 'black', 'white', 'orange', 'purple', 'pink'],
+            joshJenkins: ['brown', 'grey', 'gold', 'silver', 'violet', 'cyan', 'beige'],
+            joshKim: ['teal', 'maroon', 'navy', 'magenta', 'lime', 'coral', 'indigo', 'crimson'],
+            smelvin: ['turquoise', 'lavender', 'chartreuse', 'amber', 'mauve', 'azure', 'ochre', 'burgundy'],
+            oiam: ['xanadu', 'gamboge', 'fulvous', 'puce', 'glaucous', 'wenge', 'amaranth', 'celadon', 'heliotrope', 'vermilion'],
+          },
+        },
+        {
+          id: 'pizza',
+          prompt: 'Name a pizza topping',
+          answers: {
+            jayden: ['cheese', 'pepperoni', 'ham', 'pineapple', 'mushrooms', 'sausage', 'olives', 'bacon'],
+            joshJenkins: ['onion', 'peppers', 'chicken', 'sweetcorn', 'jalapenos', 'spinach', 'tomatoes', 'beef'],
+            joshKim: ['anchovies', 'feta', 'prosciutto', 'artichoke', 'basil', 'rocket', 'goat cheese', 'tuna'],
+            smelvin: ['capers', 'gorgonzola', 'nduja', 'taleggio', 'aubergine', 'pesto', 'ricotta'],
+            oiam: ['scamorza', 'broccolini', 'calabrian chili', 'black garlic', 'truffle', 'fig', 'pear', 'egg'],
+          },
+        },
+        {
+          id: 'europe',
+          prompt: 'Name a country in Europe',
+          answers: {
+            jayden: ['france', 'spain', 'italy', 'germany', 'england', 'uk', 'united kingdom', 'scotland', 'wales'],
+            joshJenkins: ['portugal', 'greece', 'poland', 'sweden', 'norway', 'ireland', 'netherlands', 'belgium', 'switzerland', 'austria'],
+            joshKim: ['iceland', 'croatia', 'slovenia', 'estonia', 'latvia', 'albania', 'malta', 'luxembourg', 'denmark', 'finland'],
+            smelvin: ['liechtenstein', 'andorra', 'san marino', 'monaco', 'montenegro', 'moldova', 'north macedonia', 'bosnia'],
+            oiam: ['vatican city', 'kosovo', 'transnistria', 'faroe islands', 'sealand', 'guernsey', 'isle of man'],
+          },
+        },
+        {
+          id: 'fruit',
+          prompt: 'Name a fruit',
+          answers: {
+            jayden: ['apple', 'banana', 'orange', 'strawberry', 'grapes', 'watermelon', 'pear'],
+            joshJenkins: ['mango', 'pineapple', 'peach', 'cherry', 'kiwi', 'blueberry', 'raspberry', 'lemon'],
+            joshKim: ['pomegranate', 'papaya', 'guava', 'lychee', 'fig', 'passionfruit', 'dragonfruit', 'plum'],
+            smelvin: ['rambutan', 'persimmon', 'quince', 'kumquat', 'starfruit', 'gooseberry', 'durian'],
+            oiam: ['jabuticaba', 'salak', 'cherimoya', 'sapodilla', 'ackee', 'loquat', 'mangosteen'],
+          },
+        },
+        {
+          id: 'boardgame',
+          prompt: 'Name a board game',
+          answers: {
+            jayden: ['monopoly', 'chess', 'scrabble', 'uno', 'checkers', 'cluedo', 'ludo', 'snakes and ladders'],
+            joshJenkins: ['risk', 'sorry', 'connect four', 'battleship', 'ticket to ride', 'carcassonne', 'backgammon', 'dominoes'],
+            joshKim: ['catan', 'pandemic', 'azul', 'wingspan', '7 wonders', 'splendor', 'codenames', 'dixit'],
+            smelvin: ['twilight imperium', 'gloomhaven', 'root', 'everdell', 'terraforming mars', 'spirit island'],
+            oiam: ['hive', 'cosmic encounter', 'dominion', 'puerto rico', 'ark nova', 'brass birmingham'],
+          },
+        },
+        {
+          id: 'superhero',
+          prompt: 'Name a superhero',
+          answers: {
+            jayden: ['superman', 'batman', 'spiderman', 'iron man', 'hulk', 'captain america', 'wonder woman'],
+            joshJenkins: ['thor', 'flash', 'aquaman', 'black widow', 'wolverine', 'green lantern', 'hawkeye'],
+            joshKim: ['doctor strange', 'black panther', 'shazam', 'martian manhunter', 'robin', 'nightcrawler', 'starfire'],
+            smelvin: ['booster gold', 'animal man', 'squirrel girl', 'matter-eater lad', 'aqualad', 'blue beetle'],
+            oiam: ['arm fall off boy', 'bouncing boy', 'rainbow raider', 'stone boy', 'color kid', 'porcupine pete'],
+          },
+        },
+        {
+          id: 'stripes',
+          prompt: 'Name an animal with stripes',
+          answers: {
+            jayden: ['zebra', 'tiger', 'skunk', 'cat', 'bee'],
+            joshJenkins: ['wasp', 'raccoon', 'lemur', 'clownfish', 'snake', 'butterfly'],
+            joshKim: ['chipmunk', 'okapi', 'coral snake', 'angelfish', 'bumblebee', 'badger'],
+            smelvin: ['bongo', 'striped hyena', 'numbat', 'tiger quoll', 'zorse'],
+            oiam: ['thylacine', 'striped possum', 'sunda linsang', 'banded linsang', 'tasmanian tiger'],
+          },
+        },
+        {
+          id: 'cereal',
+          prompt: 'Name a cereal',
+          answers: {
+            jayden: ['cheerios', 'corn flakes', 'fruit loops', 'lucky charms', 'frosted flakes', 'rice krispies', 'cocoa pops'],
+            joshJenkins: ['special k', 'shreddies', 'weetabix', 'granola', 'bran flakes', 'honey loops', 'crunchy nut'],
+            joshKim: ['cookie crisp', 'golden nuggets', 'krave', 'cocoa pebbles', 'trix', 'apple jacks', 'cinnamon toast crunch'],
+            smelvin: ['grape nuts', 'all-bran', 'puffed wheat', 'shredded wheat', 'muesli', 'force'],
+            oiam: ['poppets', 'wheat bisks', 'boo berry', 'franken berry', 'count chocula', 'kix'],
+          },
+        },
+        {
+          id: 'pixar',
+          prompt: 'Name a Pixar film',
+          answers: {
+            jayden: ['toy story', 'finding nemo', 'cars', 'up', 'monsters inc', 'the incredibles', 'coco'],
+            joshJenkins: ['wall-e', 'ratatouille', 'brave', 'inside out', 'a bugs life', 'soul', 'toy story 3'],
+            joshKim: ['onward', 'luca', 'elemental', 'turning red', 'the good dinosaur', 'cars 3', 'finding dory'],
+            smelvin: ['piper', 'bao', 'lava', 'la luna', 'for the birds', 'float'],
+            oiam: ['boundin', 'one man band', 'tin toy', 'knitwear', 'burrow', 'the blue umbrella'],
+          },
+        },
+        {
+          id: 'vegetable',
+          prompt: 'Name a vegetable',
+          answers: {
+            jayden: ['carrot', 'potato', 'broccoli', 'onion', 'peas', 'corn', 'tomato'],
+            joshJenkins: ['cabbage', 'spinach', 'cucumber', 'pumpkin', 'cauliflower', 'lettuce', 'pepper', 'beetroot'],
+            joshKim: ['asparagus', 'aubergine', 'courgette', 'kale', 'leek', 'radish', 'swede', 'parsnip'],
+            smelvin: ['kohlrabi', 'romanesco', 'celeriac', 'okra', 'fennel', 'chard', 'endive'],
+            oiam: ['samphire', 'salsify', 'jerusalem artichoke', 'tomatillo', 'jicama', 'lotus root', 'bitter melon'],
+          },
+        },
+        {
+          id: 'icecream',
+          prompt: 'Name an ice cream flavour',
+          answers: {
+            jayden: ['vanilla', 'chocolate', 'strawberry', 'mint choc chip', 'cookies and cream', 'mango'],
+            joshJenkins: ['caramel', 'coffee', 'pistachio', 'banana', 'raspberry', 'bubblegum', 'cookie dough'],
+            joshKim: ['rum and raisin', 'matcha', 'salted caramel', 'coconut', 'cherry', 'tiramisu'],
+            smelvin: ['lavender', 'earl grey', 'black sesame', 'olive oil', 'basil', 'yuzu'],
+            oiam: ['goat cheese', 'sweet corn', 'blue cheese', 'avocado', 'wasabi', 'durian', 'charcoal'],
+          },
+        },
+        {
+          id: 'dog',
+          prompt: 'Name a dog breed',
+          answers: {
+            jayden: ['labrador', 'poodle', 'husky', 'golden retriever', 'bulldog', 'chihuahua', 'german shepherd'],
+            joshJenkins: ['beagle', 'rottweiler', 'dachshund', 'boxer', 'corgi', 'shih tzu', 'pug'],
+            joshKim: ['dalmatian', 'akita', 'samoyed', 'border collie', 'greyhound', 'jack russell'],
+            smelvin: ['xoloitzcuintli', 'borzoi', 'saluki', 'komondor', 'basenji', 'cane corso'],
+            oiam: ['puli', 'otterhound', 'lowchen', 'chinook', 'bedlington terrier', 'catalan sheepdog'],
+          },
+        },
+        {
+          id: 'football',
+          prompt: 'Name a football team',
+          answers: {
+            jayden: ['manchester united', 'liverpool', 'arsenal', 'chelsea', 'real madrid', 'barcelona', 'manchester city'],
+            joshJenkins: ['tottenham', 'everton', 'newcastle', 'juventus', 'bayern munich', 'ac milan', 'psg', 'napoli'],
+            joshKim: ['ajax', 'benfica', 'celtic', 'galatasaray', 'boca juniors', 'dortmund', 'sporting lisbon'],
+            smelvin: ['athletic bilbao', 'steaua bucharest', 'red star belgrade', 'panathinaikos', 'anderlecht'],
+            oiam: ['b36 torshavn', 'the new saints', 'lincoln city', 'forest green rovers', 'union saint-gilloise', 'wrexham'],
+          },
+        },
+        {
+          id: 'videogame',
+          prompt: 'Name a video game',
+          answers: {
+            jayden: ['minecraft', 'fortnite', 'mario', 'call of duty', 'roblox', 'fifa', 'gta'],
+            joshJenkins: ['zelda', 'pokemon', 'among us', 'tetris', 'sonic', 'overwatch', 'apex legends'],
+            joshKim: ['hollow knight', 'stardew valley', 'celeste', 'terraria', 'outer wilds', 'hades'],
+            smelvin: ['disco elysium', 'kentucky route zero', 'pathologic', 'factorio', 'dwarf fortress'],
+            oiam: ['cruelty squad', 'hypnospace outlaw', 'moon remix rpg adventure', 'signalis', 'ai the somnium files'],
+          },
+        },
+        {
+          id: 'instrument',
+          prompt: 'Name a musical instrument',
+          answers: {
+            jayden: ['guitar', 'piano', 'drums', 'violin', 'flute'],
+            joshJenkins: ['trumpet', 'saxophone', 'cello', 'bass', 'ukulele', 'clarinet'],
+            joshKim: ['oboe', 'bassoon', 'trombone', 'banjo', 'harp', 'accordion', 'kazoo'],
+            smelvin: ['theremin', 'sitar', 'didgeridoo', 'harpsichord', 'marimba', 'hang drum'],
+            oiam: ['ondes martenot', 'glass harmonica', 'nyckelharpa', 'hydraulophone', 'cristal baschet', 'pyrophone'],
+          },
+        },
+        {
+          id: 'language',
+          prompt: 'Name a language',
+          answers: {
+            jayden: ['english', 'spanish', 'french', 'german', 'chinese', 'japanese'],
+            joshJenkins: ['italian', 'portuguese', 'russian', 'arabic', 'korean', 'hindi'],
+            joshKim: ['dutch', 'polish', 'turkish', 'swedish', 'greek', 'swahili'],
+            smelvin: ['icelandic', 'basque', 'welsh', 'georgian', 'maltese', 'esperanto'],
+            oiam: ['faroese', 'klingon', 'navajo', 'breton', 'cornish', 'tok pisin'],
+          },
+        },
+        {
+          id: 'kitchen',
+          prompt: 'Name something in a kitchen',
+          answers: {
+            jayden: ['spoon', 'fork', 'knife', 'plate', 'pan', 'oven', 'fridge'],
+            joshJenkins: ['blender', 'toaster', 'kettle', 'microwave', 'spatula', 'pot', 'chopping board'],
+            joshKim: ['whisk', 'colander', 'ladle', 'grater', 'tongs', 'rolling pin', 'mortar and pestle'],
+            smelvin: ['mandoline', 'ricer', 'mezzaluna', 'spider', 'tamis', 'chinois'],
+            oiam: ['bench scraper', 'spurtle', 'molcajete', 'bain-marie', 'comal', 'larding needle'],
+          },
+        },
+        {
+          id: 'chocolate',
+          prompt: 'Name a chocolate bar',
+          answers: {
+            jayden: ['snickers', 'twix', 'mars', 'kitkat', 'dairy milk', 'galaxy', 'bounty'],
+            joshJenkins: ['maltesers', 'wispa', 'crunchie', 'yorkie', 'aero', 'fudge', 'milky way'],
+            joshKim: ['toblerone', 'lindt', 'terrys chocolate orange', 'kinder bueno', 'reeses', 'green and blacks'],
+            smelvin: ['double decker', 'picnic', 'boost', 'chomp', 'curly wurly', 'star bar'],
+            oiam: ['old jamaica', 'tunnocks caramel wafer', 'violet crumble', 'cherry ripe', 'aztec bar', 'marabou'],
+          },
+        },
+        {
+          id: 'rhyme',
+          prompt: 'Name a word that rhymes with "blue"',
+          answers: {
+            jayden: ['too', 'shoe', 'new', 'true', 'two'],
+            joshJenkins: ['clue', 'glue', 'flew', 'stew', 'crew'],
+            joshKim: ['threw', 'zoo', 'bamboo', 'kangaroo', 'caribou', 'tattoo'],
+            smelvin: ['construe', 'imbue', 'pursue', 'eschew', 'interview'],
+            oiam: ['outgrew', 'overthrew', 'didgeridoo', 'rendezvous', 'hullabaloo'],
+          },
+        },
+        {
+          id: 'asia',
+          prompt: 'Name a country in Asia',
+          answers: {
+            jayden: ['china', 'india', 'japan', 'south korea', 'thailand'],
+            joshJenkins: ['vietnam', 'indonesia', 'pakistan', 'philippines', 'malaysia', 'singapore'],
+            joshKim: ['nepal', 'sri lanka', 'cambodia', 'mongolia', 'bangladesh', 'laos', 'myanmar', 'maldives'],
+            smelvin: ['bhutan', 'brunei', 'timor-leste', 'kyrgyzstan', 'tajikistan', 'turkmenistan'],
+            oiam: ['taiwan', 'hong kong', 'macau', 'east timor'],
+          },
+        },
+        {
+          id: 'fastfood',
+          prompt: 'Name a fast food chain',
+          answers: {
+            jayden: ['mcdonalds', 'kfc', 'burger king', 'subway', 'dominos', 'pizza hut'],
+            joshJenkins: ['taco bell', 'wendys', 'greggs', 'nandos', 'five guys', 'chipotle'],
+            joshKim: ['popeyes', 'in-n-out', 'shake shack', 'whataburger', 'jollibee', 'dunkin'],
+            smelvin: ['raising canes', 'culvers', 'sonic drive-in', 'white castle', 'del taco', 'krispy kreme'],
+            oiam: ['mos burger', 'lotteria', 'hesburger', 'quick', 'max burgers'],
+          },
+        },
+        {
+          id: 'tv',
+          prompt: 'Name a TV show',
+          answers: {
+            jayden: ['friends', 'the simpsons', 'breaking bad', 'stranger things', 'the office', 'game of thrones'],
+            joshJenkins: ['the sopranos', 'sherlock', 'doctor who', 'brooklyn nine-nine', 'the wire', 'peaky blinders'],
+            joshKim: ['fleabag', 'succession', 'dark', 'the leftovers', 'better call saul', 'the bear'],
+            smelvin: ['the thick of it', 'utopia', 'severance', 'the terror', 'black books', 'spaced'],
+            oiam: ['the prisoner', 'garth marenghis darkplace', 'nathan barley', 'look around you', 'monkey dust', 'the league of gentlemen'],
+          },
+        },
+        {
+          id: 'car',
+          prompt: 'Name a car brand',
+          answers: {
+            jayden: ['toyota', 'ford', 'honda', 'bmw', 'mercedes', 'audi', 'ferrari'],
+            joshJenkins: ['nissan', 'hyundai', 'kia', 'volkswagen', 'porsche', 'tesla', 'lamborghini'],
+            joshKim: ['mazda', 'subaru', 'volvo', 'jaguar', 'alfa romeo', 'maserati', 'bentley'],
+            smelvin: ['koenigsegg', 'pagani', 'spyker', 'noble', 'ariel', 'ginetta', 'morgan'],
+            oiam: ['wiesmann', 'zenvo', 'ssc tuatara', 'czinger', 'bristol', 'panther'],
+          },
+        },
+        {
+          id: 'sandwich',
+          prompt: 'Name a sandwich filling',
+          answers: {
+            jayden: ['cheese', 'ham', 'chicken', 'tuna', 'egg', 'turkey'],
+            joshJenkins: ['bacon', 'lettuce', 'tomato', 'beef', 'salami', 'peanut butter', 'jam'],
+            joshKim: ['hummus', 'falafel', 'pastrami', 'brie', 'avocado', 'prawn'],
+            smelvin: ['corned beef', 'sauerkraut', 'marmite', 'kimchi', 'pate', 'branston pickle'],
+            oiam: ['nduja', 'truffle', 'caviar', 'potted shrimp', 'beef dripping', 'fish fingers'],
+          },
+        },
+        {
+          id: 'schoolbag',
+          prompt: 'Name something in a school bag',
+          answers: {
+            jayden: ['pencil', 'pen', 'book', 'ruler', 'eraser', 'notebook'],
+            joshJenkins: ['calculator', 'lunchbox', 'water bottle', 'sharpener', 'highlighter', 'textbook'],
+            joshKim: ['protractor', 'compass', 'glue stick', 'geometry set', 'planner', 'binder'],
+            smelvin: ['fountain pen', 'slide rule', 'graphing calculator', 'ring binder', 'correction tape', 'pencil case'],
+            oiam: ['inkwell', 'abacus', 'chalk', 'slate', 'punch card', 'quill'],
+          },
+        },
+        {
+          id: 'weather',
+          prompt: 'Name a type of weather',
+          answers: {
+            jayden: ['sunny', 'rainy', 'cloudy', 'windy', 'snowy'],
+            joshJenkins: ['stormy', 'foggy', 'humid', 'hail', 'thunder', 'drizzle'],
+            joshKim: ['sleet', 'blizzard', 'heatwave', 'monsoon', 'frost', 'rainbow'],
+            smelvin: ['freezing rain', 'graupel', 'hoarfrost', 'smog', 'mizzle', 'hailstone'],
+            oiam: ['diamond dust', 'virga', 'haboob', 'sun dog', 'ball lightning', 'whiteout'],
+          },
+        },
+      ];
+      // ---- DOM ----------------------------------------------------------
+      const $ = (id) => document.getElementById(id);
+      const startScreen = $('startScreen'), gameScreen = $('gameScreen'), resultScreen = $('resultScreen');
+      const legend = $('legend'), dotsWrap = $('dots');
+      const roundNum = $('roundNum'), scoreVal = $('scoreVal');
+      const timerWrap = $('timerWrap'), timerFill = $('timerFill'), timeLeft = $('timeLeft');
+      const promptKicker = $('promptKicker'), promptText = $('promptText');
+      const askView = $('askView'), revealView = $('revealView');
+      const form = $('answerForm'), input = $('answerInput'), errorEl = $('inputError'), skipBtn = $('skipBtn');
+      const saidLabel = $('saidLabel'), answerText = $('answerText');
+      const tierBadge = $('tierBadge'), tierName = $('tierName'), tierPts = $('tierPts'), revealNote = $('revealNote');
+      const ladder = $('ladder'), nextBtn = $('nextBtn');
+      const finalScore = $('finalScore'), rankName = $('rankName'), rankNote = $('rankNote'), bestLine = $('bestLine');
+      const countsEl = $('counts'), review = $('review'), bestPill = $('bestPill');
+      const soundBtn = $('soundBtn'), toastEl = $('toast');
+      const startBtn = $('startBtn'), againBtn = $('againBtn'), shareBtn = $('shareBtn');
+
+      const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+      // ---- Text / answer helpers ---------------------------------------
+      function normalizeAnswer(raw) {
+        let s = String(raw).toLowerCase().trim();
+        s = s.replace(/[\u2018\u2019']/g, '');
+        s = s.replace(/-/g, ' ');
+        s = s.replace(/[^a-z0-9\s]/g, ' ');
+        s = s.replace(/\s+/g, ' ').trim();
+        s = s.replace(/^(the|a|an)\s+/, '');
+        s = s.split(' ').map(w => SPELLING[w] || w).join(' ');
+        return s;
+      }
+
+      function variants(base) {
+        const out = new Set([base]);
+        if (!base) return out;
+        if (base.endsWith('es')) out.add(base.slice(0, -2));
+        if (base.endsWith('s')) out.add(base.slice(0, -1));
+        if (base.endsWith('y')) out.add(base.slice(0, -1) + 'ies');
+        else out.add(base + 's');
+        return out;
+      }
+
+      function shuffle(arr) {
+        for (let i = arr.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          [arr[i], arr[j]] = [arr[j], arr[i]];
+        }
+        return arr;
+      }
+
+      function store(key, val) { try { localStorage.setItem(key, val); } catch (_) {} }
+      function load(key) { try { return localStorage.getItem(key); } catch (_) { return null; } }
+
+      // ---- Build lookup indexes ----------------------------------------
+      const PROMPT_INDEX = new Map();
+      for (const p of PROMPTS) {
+        const idx = Object.create(null);
+        for (const t of TIERS) {
+          for (const ans of p.answers[t.key]) {
+            for (const v of variants(normalizeAnswer(ans))) {
+              if (v && !(v in idx)) idx[v] = t.key;
+            }
+          }
+        }
+        PROMPT_INDEX.set(p.id, idx);
+      }
+
+      function lookup(prompt, raw) {
+        const idx = PROMPT_INDEX.get(prompt.id);
+        for (const v of variants(normalizeAnswer(raw))) {
+          if (v && idx[v]) return idx[v];
+        }
+        return null;
+      }
+
+      const JUNK = new Set(['asdf', 'asdfasdf', 'qwerty', 'zxcv', 'zxcvbn', 'test', 'testing',
+        'answer', 'idk', 'dunno', 'nothing', 'stuff', 'thing', 'blah', 'lorem', 'ipsum',
+        'foo', 'bar', 'baz', 'abc', 'abcd', 'xyz', 'bruh', 'yeet']);
+
+      function looksJunk(raw) {
+        const s = normalizeAnswer(raw);
+        if (s.length < 2) return true;
+        if (!/[a-z]/.test(s)) return true;
+        if (JUNK.has(s)) return true;
+        if (/([a-z])\1{3,}/.test(s)) return true;
+        return false;
+      }
+
+      // ---- State --------------------------------------------------------
+      const state = {
+        deck: [], round: 0, score: 0, results: [], used: new Set(),
+        locked: true, timeOn: false, deadline: 0, rafId: 0, sound: load(SOUND_KEY) !== 'off',
+      };
+      let best = Number(load(BEST_KEY)) || 0;
+      let toastTimer = 0;
+
+      // ---- Static UI ----------------------------------------------------
+      function buildLegend() {
+        legend.innerHTML = '';
+        for (const t of TIERS) {
+          const row = document.createElement('div');
+          row.className = 'legend-row';
+          row.style.setProperty('--tier', t.color);
+          const dot = document.createElement('span');
+          dot.className = 'dot';
+          const text = document.createElement('div');
+          text.className = 'legend-text';
+          const name = document.createElement('span');
+          name.className = 'legend-name';
+          name.textContent = t.name;
+          const blurb = document.createElement('span');
+          blurb.className = 'legend-blurb';
+          blurb.textContent = t.blurb;
+          text.append(name, blurb);
+          const pts = document.createElement('span');
+          pts.className = 'legend-pts';
+          pts.textContent = String(t.pts);
+          row.append(dot, text, pts);
+          legend.appendChild(row);
+        }
+      }
+
+      function buildDots() {
+        dotsWrap.innerHTML = '';
+        for (let i = 0; i < ROUNDS; i++) dotsWrap.appendChild(document.createElement('i'));
+      }
+      const dotEls = () => Array.from(dotsWrap.children);
+
+      function showScreen(name) {
+        startScreen.hidden = name !== 'start';
+        gameScreen.hidden = name !== 'game';
+        resultScreen.hidden = name !== 'result';
+        window.scrollTo(0, 0);
+      }
+
+      // ---- Game flow ----------------------------------------------------
+      function startGame() {
+        stopTimer();
+        state.deck = shuffle(PROMPTS.slice()).slice(0, ROUNDS);
+        state.round = 0;
+        state.score = 0;
+        state.results = [];
+        state.used = new Set();
+        state.locked = true;
+        scoreVal.textContent = '0';
+        for (const d of dotEls()) {
+          d.className = '';
+          d.style.removeProperty('--tier');
+        }
+        showScreen('game');
+        renderRound();
+      }
+
+      function renderRound() {
+        const p = state.deck[state.round];
+        state.locked = false;
+        roundNum.textContent = String(state.round + 1);
+        promptKicker.textContent = 'Round ' + (state.round + 1) + ' of ' + ROUNDS;
+        promptText.textContent = p.prompt;
+        askView.hidden = false;
+        revealView.hidden = true;
+        timerWrap.hidden = false;
+        form.reset();
+        input.value = '';
+        input.disabled = false;
+        errorEl.textContent = '';
+        skipBtn.hidden = false;
+        for (const d of dotEls()) d.classList.remove('current');
+        dotEls()[state.round].classList.add('current');
+        nextBtn.textContent = 'Next prompt';
+        input.focus({ preventScroll: true });
+        startTimer();
+      }
+
+      function submitCurrent() {
+        if (state.locked) return;
+        const raw = input.value.trim().replace(/\s+/g, ' ');
+        if (!raw) { errorEl.textContent = 'Type something first — or hit skip.'; input.focus(); return; }
+        if (looksJunk(raw)) { errorEl.textContent = 'Give Mark something real to work with.'; input.focus(); return; }
+        if (state.used.has(normalizeAnswer(raw))) {
+          errorEl.textContent = 'You already used that answer this game.';
+          input.focus();
+          return;
+        }
+        finishRound(raw, false, false);
+      }
+
+      function finishRound(raw, timedOut, skipped) {
+        if (state.locked) return;
+        state.locked = true;
+        stopTimer();
+
+        const p = state.deck[state.round];
+        let tierKey = null;
+        let verified = false;
+
+        if (!timedOut) {
+          const found = lookup(p, raw);
+          if (found) { tierKey = found; verified = true; }
+          else { tierKey = 'oiam'; verified = false; }
+          state.used.add(normalizeAnswer(raw));
+        }
+
+        const pts = timedOut ? 0 : TIER[tierKey].pts;
+        state.score += pts;
+        const result = { prompt: p, answer: raw, tierKey, pts, verified, timedOut, skipped };
+        state.results.push(result);
+
+        scoreVal.textContent = String(state.score);
+        scoreVal.classList.remove('pop');
+        void scoreVal.offsetWidth;
+        scoreVal.classList.add('pop');
+
+        const dot = dotEls()[state.round];
+        if (dot) {
+          dot.classList.remove('current');
+          dot.classList.add('done');
+          dot.style.setProperty('--tier', timedOut ? '#4b5563' : TIER[tierKey].color);
+        }
+
+        renderReveal(result);
+        if (timedOut) Sound.timeout();
+        else Sound.reveal(TIERS.findIndex(t => t.key === tierKey));
+      }
+
+      function renderReveal(result) {
+        askView.hidden = true;
+        revealView.hidden = false;
+        timerWrap.hidden = true;
+
+        const t = result.timedOut ? null : TIER[result.tierKey];
+        saidLabel.textContent = result.skipped ? 'You skipped' : 'You said';
+        answerText.textContent = result.timedOut ? '\u2014' : '\u201c' + result.answer + '\u201d';
+        tierBadge.style.setProperty('--tier', t ? t.color : '#6b7280');
+        tierName.textContent = result.timedOut ? (result.skipped ? 'Skipped' : 'Out of time') : t.name;
+        tierPts.textContent = '+' + result.pts;
+
+        if (result.timedOut) {
+          revealNote.textContent = 'No answer, no points. The clock is undefeated.';
+        } else if (!result.verified) {
+          revealNote.textContent = "Not in Mark's records — so it counts as a One in a Mark, unverified. If you made it up, Mark knows.";
+        } else {
+          revealNote.textContent = {
+            jayden: 'The obvious answer. Everyone went there.',
+            joshJenkins: 'Popular pick — solid, but not exactly rare.',
+            joshKim: 'Good pull. You had to think for that one.',
+            smelvin: 'Proper deep cut. Respect.',
+            oiam: 'Nobody else said it. That is a One in a Mark.',
+          }[result.tierKey];
+        }
+
+        renderLadder(result.prompt, result);
+        nextBtn.textContent = state.round === ROUNDS - 1 ? 'See final score' : 'Next prompt';
+        nextBtn.focus({ preventScroll: true });
+      }
+
+      function renderLadder(prompt, result) {
+        ladder.innerHTML = '';
+        for (const t of TIERS) {
+          const isHit = !result.timedOut && result.tierKey === t.key;
+          const row = document.createElement('div');
+          row.className = 'tier-row' + (isHit ? ' hit' : '');
+          row.style.setProperty('--tier', t.color);
+
+          const head = document.createElement('div');
+          head.className = 'tier-head';
+          const dot = document.createElement('span');
+          dot.className = 'dot';
+          const name = document.createElement('span');
+          name.className = 'tier-name';
+          name.textContent = t.name;
+          head.append(dot, name);
+
+          const pts = document.createElement('span');
+          pts.className = 'tier-pts';
+          pts.textContent = t.pts + ' pts';
+
+          const chips = document.createElement('div');
+          chips.className = 'tier-chips';
+
+          if (isHit && result.answer) {
+            const mine = document.createElement('span');
+            mine.className = 'chip you';
+            mine.textContent = result.answer;
+            chips.appendChild(mine);
+          }
+
+          const mineKey = result.answer ? normalizeAnswer(result.answer) : '';
+          const samples = shuffle(prompt.answers[t.key].slice())
+            .filter(a => normalizeAnswer(a) !== mineKey)
+            .slice(0, isHit ? 5 : 4);
+          for (const a of samples) {
+            const chip = document.createElement('span');
+            chip.className = 'chip';
+            chip.textContent = a;
+            chips.appendChild(chip);
+          }
+
+          row.append(head, pts, chips);
+          ladder.appendChild(row);
+        }
+      }
+
+      // ---- Timer --------------------------------------------------------
+      function startTimer() {
+        cancelAnimationFrame(state.rafId);
+        state.deadline = performance.now() + SECONDS * 1000;
+        state.timeOn = true;
+        timerFill.style.transform = 'scaleX(1)';
+        timeLeft.textContent = SECONDS + 's';
+        timerWrap.classList.remove('warn');
+
+        const loop = (now) => {
+          if (!state.timeOn) return;
+          const left = Math.max(0, state.deadline - now);
+          timerFill.style.transform = 'scaleX(' + (left / (SECONDS * 1000)) + ')';
+          timeLeft.textContent = Math.ceil(left / 1000) + 's';
+          timerWrap.classList.toggle('warn', left <= 10000);
+          if (left <= 0) {
+            state.timeOn = false;
+            finishRound('', true, false);
+            return;
+          }
+          state.rafId = requestAnimationFrame(loop);
+        };
+        state.rafId = requestAnimationFrame(loop);
+      }
+
+      function stopTimer() {
+        state.timeOn = false;
+        cancelAnimationFrame(state.rafId);
+        timerWrap.classList.remove('warn');
+      }
+
+      function nextRound() {
+        if (!state.locked) return;
+        if (state.round >= ROUNDS - 1) { endGame(); return; }
+        state.round += 1;
+        renderRound();
+      }
+      // ---- Results ------------------------------------------------------
+      function rankFor(total) {
+        if (total >= 700) return { name: 'The Markrillion', note: 'A perfect game. Legendary.' };
+        if (total >= 600) return { name: 'One in a Mark', note: 'Certified niche. Nobody else stood a chance.' };
+        if (total >= 450) return { name: 'Smelvin Supreme', note: 'Deep cuts all game long.' };
+        if (total >= 300) return { name: 'Honorary Josh Kim', note: 'Solid pulls from start to finish.' };
+        if (total >= 150) return { name: 'Josh Jenkins Certified', note: 'A couple of deep cuts in there.' };
+        return { name: 'Certified Jayden', note: 'Safe answers, brave attempt.' };
+      }
+
+      function endGame() {
+        stopTimer();
+        state.locked = true;
+        const total = state.score;
+        const rank = rankFor(total);
+        const isBest = total > best;
+        if (isBest) { best = total; store(BEST_KEY, String(best)); }
+        bestPill.textContent = String(best);
+
+        finalScore.textContent = '0';
+        countUp(finalScore, total);
+        rankName.textContent = rank.name;
+        rankNote.textContent = rank.note;
+        bestLine.textContent = isBest ? 'New personal best!' : 'Personal best: ' + best + ' pts';
+
+        renderCounts();
+        renderReview();
+        showScreen('result');
+        if (total >= 450) confetti();
+        Sound.fanfare();
+      }
+
+      function renderCounts() {
+        countsEl.innerHTML = '';
+        const tally = {};
+        for (const r of state.results) {
+          const k = r.timedOut ? 'timeout' : r.tierKey;
+          tally[k] = (tally[k] || 0) + 1;
+        }
+        for (const t of TIERS) {
+          if (!tally[t.key]) continue;
+          const el = document.createElement('span');
+          el.className = 'count';
+          el.style.setProperty('--tier', t.color);
+          el.textContent = t.emoji + ' ' + t.name + ' \u00d7' + tally[t.key];
+          countsEl.appendChild(el);
+        }
+        if (tally.timeout) {
+          const el = document.createElement('span');
+          el.className = 'count';
+          el.style.setProperty('--tier', '#6b7280');
+          el.textContent = '\u2b1b Missed \u00d7' + tally.timeout;
+          countsEl.appendChild(el);
+        }
+      }
+
+      function renderReview() {
+        review.innerHTML = '';
+        for (const r of state.results) {
+          const row = document.createElement('div');
+          row.className = 'review-row';
+          row.style.setProperty('--tier', r.timedOut ? '#6b7280' : TIER[r.tierKey].color);
+
+          const dot = document.createElement('span');
+          dot.className = 'dot';
+
+          const text = document.createElement('div');
+          text.className = 'review-text';
+          const prompt = document.createElement('span');
+          prompt.className = 'review-prompt';
+          prompt.textContent = r.prompt.prompt;
+          const ans = document.createElement('span');
+          ans.className = 'review-answer';
+          ans.textContent = r.timedOut ? '\u2014 no answer' : r.answer + (r.verified ? '' : ' (unverified)');
+          text.append(prompt, ans);
+
+          const pts = document.createElement('span');
+          pts.className = 'review-pts';
+          pts.textContent = '+' + r.pts;
+
+          row.append(dot, text, pts);
+          review.appendChild(row);
+        }
+      }
+
+      function countUp(el, to) {
+        if (reduceMotion) { el.textContent = String(to); return; }
+        const dur = 650;
+        const t0 = performance.now();
+        const step = (now) => {
+          const k = Math.min(1, (now - t0) / dur);
+          const eased = 1 - Math.pow(1 - k, 3);
+          el.textContent = String(Math.round(to * eased));
+          if (k < 1) requestAnimationFrame(step);
+        };
+        requestAnimationFrame(step);
+      }
+
+      function confetti() {
+        if (reduceMotion) return;
+        const colors = TIERS.map(t => t.color);
+        for (let i = 0; i < 40; i++) {
+          const bit = document.createElement('i');
+          bit.className = 'confetti';
+          bit.style.left = (Math.random() * 100) + '%';
+          bit.style.background = colors[i % colors.length];
+          bit.style.animationDelay = (Math.random() * 0.45) + 's';
+          bit.style.animationDuration = (1.7 + Math.random() * 1.3) + 's';
+          resultScreen.appendChild(bit);
+          setTimeout(() => bit.remove(), 3800);
+        }
+      }
+
+      // ---- Share / toast ------------------------------------------------
+      async function shareResult() {
+        const rank = rankFor(state.score);
+        const squares = state.results.map(r => r.timedOut ? '\u2b1b' : TIER[r.tierKey].emoji).join('');
+        const text = 'MARKRILLION ' + state.score + '/700 \u2014 ' + rank.name + '\n' + squares +
+          '\nRarest answer wins: ' + location.href;
+        try {
+          await copyText(text);
+          toast('Result copied \u2014 go brag.');
+        } catch (_) {
+          toast('Could not copy. Screenshot it instead.');
+        }
+      }
+
+      function copyText(text) {
+        if (navigator.clipboard && window.isSecureContext) return navigator.clipboard.writeText(text);
+        return new Promise((resolve, reject) => {
+          const ta = document.createElement('textarea');
+          ta.value = text;
+          ta.setAttribute('readonly', '');
+          ta.style.position = 'fixed';
+          ta.style.opacity = '0';
+          document.body.appendChild(ta);
+          ta.select();
+          try {
+            if (document.execCommand('copy')) resolve();
+            else reject(new Error('copy failed'));
+          } catch (err) {
+            reject(err);
+          } finally {
+            ta.remove();
+          }
+        });
+      }
+
+      function toast(msg) {
+        toastEl.textContent = msg;
+        toastEl.classList.add('show');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => toastEl.classList.remove('show'), 2400);
+      }
+
+      // ---- Sound --------------------------------------------------------
+      const Sound = {
+        ctx: null,
+        ensure() {
+          if (!state.sound) return null;
+          if (!this.ctx) {
+            const AC = window.AudioContext || window.webkitAudioContext;
+            if (!AC) return null;
+            try { this.ctx = new AC(); } catch (_) { return null; }
+          }
+          if (this.ctx.state === 'suspended') this.ctx.resume().catch(() => {});
+          return this.ctx;
+        },
+        tone(freq, start, dur, type, vol) {
+          const ctx = this.ctx;
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = type || 'triangle';
+          osc.frequency.setValueAtTime(freq, start);
+          gain.gain.setValueAtTime(0.0001, start);
+          gain.gain.exponentialRampToValueAtTime(vol || 0.05, start + 0.012);
+          gain.gain.exponentialRampToValueAtTime(0.0001, start + dur);
+          osc.connect(gain).connect(ctx.destination);
+          osc.start(start);
+          osc.stop(start + dur + 0.03);
+        },
+        play(notes, type, vol) {
+          const ctx = this.ensure();
+          if (!ctx) return;
+          const t0 = ctx.currentTime + 0.01;
+          for (const [f, off, dur] of notes) this.tone(f, t0 + off, dur, type, vol);
+        },
+        reveal(i) {
+          const base = [392, 440, 493.88, 554.37, 622.25][Math.max(0, Math.min(4, i))];
+          this.play([[base, 0, 0.12], [base * 1.25, 0.09, 0.12], [base * 1.5, 0.18, 0.22]], 'triangle', 0.05);
+        },
+        timeout() { this.play([[233.08, 0, 0.16], [196, 0.14, 0.26]], 'sawtooth', 0.035); },
+        click() { this.play([[700, 0, 0.05]], 'square', 0.025); },
+        fanfare() {
+          this.play([[523.25, 0, 0.14], [659.25, 0.12, 0.14], [783.99, 0.24, 0.14], [1046.5, 0.36, 0.42]], 'triangle', 0.055);
+        },
+      };
+
+      function updateSoundBtn() {
+        soundBtn.textContent = state.sound ? '\ud83d\udd0a' : '\ud83d\udd07';
+        soundBtn.setAttribute('aria-pressed', String(state.sound));
+        soundBtn.setAttribute('aria-label', state.sound ? 'Mute sound' : 'Turn sound on');
+        soundBtn.title = state.sound ? 'Sound on' : 'Sound off';
+      }
+
+      // ---- Events + init ------------------------------------------------
+      form.addEventListener('submit', (e) => { e.preventDefault(); submitCurrent(); });
+      skipBtn.addEventListener('click', () => { if (!state.locked) finishRound('', true, true); });
+      startBtn.addEventListener('click', () => { Sound.ensure(); Sound.click(); startGame(); });
+      nextBtn.addEventListener('click', () => { Sound.click(); nextRound(); });
+      againBtn.addEventListener('click', () => { Sound.click(); startGame(); });
+      shareBtn.addEventListener('click', shareResult);
+      soundBtn.addEventListener('click', () => {
+        state.sound = !state.sound;
+        store(SOUND_KEY, state.sound ? 'on' : 'off');
+        updateSoundBtn();
+        if (state.sound) Sound.click();
+      });
+      input.addEventListener('input', () => { errorEl.textContent = ''; });
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' && !revealView.hidden && !gameScreen.hidden &&
+            e.target.tagName !== 'BUTTON' && e.target.tagName !== 'INPUT') {
+          e.preventDefault();
+          nextBtn.click();
+        }
+      });
+
+      buildLegend();
+      buildDots();
+      bestPill.textContent = String(best);
+      updateSoundBtn();
+      showScreen('start');
+    })();
+  </script>
+</body>
+</html>

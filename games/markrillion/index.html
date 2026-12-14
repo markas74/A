@@ -90,6 +90,14 @@
     .timer.warn .time-left{color:#fca5a5}
     .time-left{min-width:36px;text-align:right;font-size:12px;font-weight:800;color:#cbc4e8;font-variant-numeric:tabular-nums}
     .card{position:relative;background:linear-gradient(180deg,rgba(255,255,255,.055),rgba(255,255,255,.02));border:1px solid var(--line);border-radius:24px;padding:28px;box-shadow:0 30px 60px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,255,255,.05);overflow:hidden}
+    .card.locking{animation:lockPulse .55s ease}
+    @keyframes lockPulse{0%{transform:scale(1)}25%{transform:scale(.985)}55%{transform:scale(1.01);box-shadow:0 0 0 2px rgba(251,191,36,.35),0 30px 60px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,255,255,.05)}100%{transform:scale(1)}}
+    .lock-flash{position:absolute;inset:0;border-radius:inherit;background:radial-gradient(circle at 50% 35%, rgba(251,191,36,.30), rgba(244,114,182,.12) 45%, transparent 72%);opacity:0;pointer-events:none}
+    .card.locking .lock-flash{animation:flash .55s ease}
+    @keyframes flash{0%{opacity:0}20%{opacity:1}100%{opacity:0}}
+    .lock-stamp{position:absolute;left:50%;top:18px;transform:translate(-50%,-8px) scale(.9);padding:8px 16px;border-radius:999px;background:rgba(11,10,26,.9);border:1px solid rgba(251,191,36,.55);color:#fde68a;font-size:12px;font-weight:900;letter-spacing:.14em;text-transform:uppercase;opacity:0;pointer-events:none;box-shadow:0 10px 24px rgba(0,0,0,.35)}
+    .card.locking .lock-stamp{animation:stamp .55s ease}
+    @keyframes stamp{0%{opacity:0;transform:translate(-50%,-8px) scale(.9)}20%{opacity:1;transform:translate(-50%,0) scale(1)}80%{opacity:1;transform:translate(-50%,0) scale(1)}100%{opacity:0;transform:translate(-50%,-6px) scale(.98)}}
     .prompt{font-size:clamp(26px,6vw,38px);line-height:1.1;letter-spacing:-.02em;margin:6px 0 22px;font-weight:900}
     .answer-form{display:flex;flex-direction:column;gap:4px}
     .field-row{display:flex;gap:10px;align-items:stretch}
@@ -174,7 +182,7 @@
       <div class="legend" id="legend" aria-label="Scoring tiers"></div>
 
       <button class="primary" id="startBtn" type="button">Start game</button>
-      <p class="fineprint">30 seconds per prompt &middot; 7 prompts per game &middot; scored against Mark&rsquo;s answer book (<span id="bookTotal">0</span> answers)</p>
+      <p class="fineprint">30 seconds per prompt &middot; 7 prompts per game &middot; scored against Mark&rsquo;s answer book (<span id="bookTotal">0</span> answers) &middot; random answers score 0</p>
     </section>
 
     <section class="screen" id="gameScreen" hidden>
@@ -188,7 +196,9 @@
         <span class="time-left" id="timeLeft">30s</span>
       </div>
 
-      <div class="card">
+      <div class="card" id="gameCard">
+        <div class="lock-flash" aria-hidden="true"></div>
+        <div class="lock-stamp" id="lockStamp">Locked in</div>
         <div id="askView">
           <p class="kicker" id="promptKicker">Round 1 of 7</p>
           <h2 class="prompt" id="promptText">Name a colour</h2>
@@ -293,7 +303,13 @@
               "ivory",
               "brown",
               "gray",
-              "grey"
+              "grey",
+              "light blue",
+              "dark blue",
+              "light green",
+              "dark green",
+              "hot pink",
+              "navy blue"
             ],
             "joshJenkins": [
               "olive",
@@ -313,7 +329,12 @@
               "maroon",
               "navy",
               "magenta",
-              "lime"
+              "lime",
+              "scarlet",
+              "turquoise blue",
+              "mint green",
+              "baby blue",
+              "burnt orange"
             ],
             "joshKim": [
               "cerulean",
@@ -347,7 +368,12 @@
               "azure",
               "ochre",
               "burgundy",
-              "saffron"
+              "saffron",
+              "carmine",
+              "cerise",
+              "taupe",
+              "cinnabar",
+              "verdigris"
             ],
             "smelvin": [
               "ecru",
@@ -419,7 +445,9 @@
               "garlic",
               "onion",
               "olives",
-              "red onion"
+              "red onion",
+              "extra cheese",
+              "pepper"
             ],
             "joshJenkins": [
               "smoked mozzarella",
@@ -446,7 +474,9 @@
               "beef",
               "green peppers",
               "red peppers",
-              "feta"
+              "feta",
+              "mushroom",
+              "bbq chicken"
             ],
             "joshKim": [
               "wild mushroom",
@@ -475,7 +505,9 @@
               "prawn",
               "tuna",
               "jalapeno",
-              "capers"
+              "capers",
+              "sun dried tomato",
+              "artichokes"
             ],
             "smelvin": [
               "cime di rapa",
@@ -695,7 +727,10 @@
               "cherry",
               "raspberry",
               "lemon",
-              "plum"
+              "plum",
+              "mandarin orange",
+              "green grapes",
+              "red grapes"
             ],
             "joshJenkins": [
               "pomelo",
@@ -769,7 +804,8 @@
               "yumberry",
               "jaboticaba",
               "rambutan",
-              "persimmon"
+              "persimmon",
+              "star apple"
             ],
             "smelvin": [
               "quince",
@@ -1019,7 +1055,10 @@
               "black widow",
               "wolverine",
               "green lantern",
-              "hawkeye"
+              "hawkeye",
+              "nick fury",
+              "blade",
+              "wasp"
             ],
             "joshKim": [
               "sentry",
@@ -1975,7 +2014,11 @@
               "roblox",
               "minecraft",
               "fortnite",
-              "mario"
+              "mario",
+              "mario kart",
+              "super mario",
+              "pokemon go",
+              "subway surfers"
             ],
             "joshJenkins": [
               "baldurs gate 3",
@@ -2005,7 +2048,12 @@
               "tetris",
               "sonic",
               "overwatch",
-              "apex legends"
+              "apex legends",
+              "league of legends",
+              "valorant",
+              "rocket league",
+              "fall guys",
+              "counter strike"
             ],
             "joshKim": [
               "pentiment",
@@ -2295,7 +2343,11 @@
               "milk",
               "tea",
               "coffee",
-              "lemonade"
+              "lemonade",
+              "sprite",
+              "fanta",
+              "dr pepper",
+              "juice"
             ],
             "joshJenkins": [
               "hot chocolate",
@@ -2308,7 +2360,14 @@
               "tonic water",
               "soda water",
               "sparkling water",
-              "herbal tea"
+              "herbal tea",
+              "espresso",
+              "latte",
+              "cappuccino",
+              "mocha",
+              "fizzy water",
+              "orange squash",
+              "lemon squash"
             ],
             "joshKim": [
               "kombucha",
@@ -2320,7 +2379,13 @@
               "boba",
               "lychee juice",
               "coconut water",
-              "protein shake"
+              "protein shake",
+              "mate",
+              "arnold palmer",
+              "ginger ale",
+              "root beer",
+              "iced coffee",
+              "yakult"
             ],
             "smelvin": [
               "kvass",
@@ -2332,7 +2397,13 @@
               "bandung",
               "sarsaparilla",
               "dandelion and burdock",
-              "cream soda"
+              "cream soda",
+              "ayran",
+              "kefir",
+              "chicha morada",
+              "agua fresca",
+              "milk tea",
+              "milo"
             ],
             "oiam": [
               "birch sap",
@@ -2344,7 +2415,11 @@
               "salabat",
               "bottled air drinks",
               "olive leaf tea",
-              "cordyceps drink"
+              "cordyceps drink",
+              "kvass beet",
+              "butter tea",
+              "suutei tsai",
+              "pulque"
             ]
           }
         },
@@ -2677,7 +2752,11 @@
               "surfing",
               "wrestling",
               "judo",
-              "karate"
+              "karate",
+              "gymnastics",
+              "figure skating",
+              "skateboarding",
+              "martial arts"
             ],
             "joshKim": [
               "lacrosse",
@@ -2696,7 +2775,14 @@
               "netball",
               "ultimate frisbee",
               "polo",
-              "squash"
+              "squash",
+              "darts",
+              "snooker",
+              "billiards",
+              "rugby league",
+              "rugby union",
+              "motorsport",
+              "formula 1"
             ],
             "smelvin": [
               "sepaktakraw",
@@ -2712,7 +2798,11 @@
               "cheese rolling",
               "toe wrestling",
               "bossaball",
-              "underwater hockey"
+              "underwater hockey",
+              "hurling",
+              "gaelic football",
+              "speed skating",
+              "pelota"
             ],
             "oiam": [
               "quidditch",
@@ -2720,7 +2810,11 @@
               "zorb football",
               "chess boxing",
               "extreme ironing",
-              "shin kicking"
+              "shin kicking",
+              "buzkashi",
+              "kabaddi pro",
+              "octopush",
+              "korfball"
             ]
           }
         },
@@ -3101,7 +3195,13 @@
               "pig",
               "chicken",
               "rabbit",
-              "bear"
+              "bear",
+              "fish",
+              "shark",
+              "snake",
+              "frog",
+              "turtle",
+              "hamster"
             ],
             "joshJenkins": [
               "giraffe",
@@ -3122,7 +3222,15 @@
               "koala",
               "panda",
               "sloth",
-              "gorilla"
+              "gorilla",
+              "crocodile",
+              "alligator",
+              "cheetah",
+              "leopard",
+              "seal",
+              "octopus",
+              "crab",
+              "lobster"
             ],
             "joshKim": [
               "otter",
@@ -3145,7 +3253,15 @@
               "tapir",
               "capybara",
               "quokka",
-              "muntjac"
+              "muntjac",
+              "manatee",
+              "armadillo",
+              "chinchilla",
+              "flamingo",
+              "pelican",
+              "walrus",
+              "hyena",
+              "wombat"
             ],
             "smelvin": [
               "pangolin",
@@ -3548,11 +3664,207 @@
               "catatumbo lightning"
             ]
           }
+        },
+        {
+          "id": "africa",
+          "prompt": "Name a country in Africa",
+          "answers": {
+            "jayden": [
+              "south africa",
+              "egypt",
+              "nigeria",
+              "kenya",
+              "morocco",
+              "ghana",
+              "ethiopia",
+              "tanzania"
+            ],
+            "joshJenkins": [
+              "algeria",
+              "tunisia",
+              "uganda",
+              "zimbabwe",
+              "senegal",
+              "cameroon",
+              "ivory coast",
+              "madagascar",
+              "congo",
+              "sudan",
+              "libya",
+              "somalia"
+            ],
+            "joshKim": [
+              "botswana",
+              "namibia",
+              "zambia",
+              "mozambique",
+              "angola",
+              "rwanda",
+              "mali",
+              "niger",
+              "malawi",
+              "sierra leone",
+              "liberia",
+              "chad",
+              "mauritius",
+              "seychelles"
+            ],
+            "smelvin": [
+              "eritrea",
+              "djibouti",
+              "burundi",
+              "benin",
+              "togo",
+              "gabon",
+              "gambia",
+              "lesotho",
+              "eswatini",
+              "cape verde",
+              "guinea bissau",
+              "equatorial guinea",
+              "comoros"
+            ],
+            "oiam": [
+              "sao tome and principe",
+              "mayotte",
+              "reunion",
+              "saint helena",
+              "western sahara",
+              "somaliland"
+            ]
+          }
+        },
+        {
+          "id": "console",
+          "prompt": "Name a video game console",
+          "answers": {
+            "jayden": [
+              "playstation",
+              "ps4",
+              "ps5",
+              "xbox",
+              "nintendo switch",
+              "wii",
+              "ds",
+              "gameboy"
+            ],
+            "joshJenkins": [
+              "ps2",
+              "ps3",
+              "ps1",
+              "xbox one",
+              "xbox 360",
+              "nintendo 64",
+              "gamecube",
+              "wii u",
+              "3ds",
+              "psp",
+              "sega mega drive",
+              "sega genesis"
+            ],
+            "joshKim": [
+              "game boy color",
+              "game boy advance",
+              "dreamcast",
+              "sega saturn",
+              "ps vita",
+              "xbox series x",
+              "xbox series s",
+              "nes",
+              "snes",
+              "atari 2600",
+              "steam deck"
+            ],
+            "smelvin": [
+              "neo geo",
+              "turbo grafx 16",
+              "pc engine",
+              "jaguar",
+              "3do",
+              "intellivision",
+              "colecovision",
+              "wonderswan",
+              "game gear",
+              "sega master system"
+            ],
+            "oiam": [
+              "vectrex",
+              "virtual boy",
+              "cd i",
+              "neo geo pocket",
+              "pc fx",
+              "n gage",
+              "tapwave zodiac",
+              "ouya"
+            ]
+          }
+        },
+        {
+          "id": "landmark",
+          "prompt": "Name a famous landmark",
+          "answers": {
+            "jayden": [
+              "eiffel tower",
+              "statue of liberty",
+              "big ben",
+              "great wall of china",
+              "pyramids",
+              "colosseum",
+              "taj mahal",
+              "leaning tower of pisa"
+            ],
+            "joshJenkins": [
+              "golden gate bridge",
+              "sydney opera house",
+              "christ the redeemer",
+              "machu picchu",
+              "stonehenge",
+              "buckingham palace",
+              "mount rushmore",
+              "niagara falls",
+              "grand canyon"
+            ],
+            "joshKim": [
+              "petra",
+              "angkor wat",
+              "chichen itza",
+              "hagia sophia",
+              "sagrada familia",
+              "notre dame",
+              "acropolis",
+              "burj khalifa",
+              "uluru",
+              "table mountain"
+            ],
+            "smelvin": [
+              "moai",
+              "neuschwanstein castle",
+              "mont saint michel",
+              "alhambra",
+              "potala palace",
+              "borobudur",
+              "sigiriya",
+              "meteora",
+              "brandenburg gate",
+              "st basils cathedral"
+            ],
+            "oiam": [
+              "derinkuyu",
+              "skellig michael",
+              "hvitserkur",
+              "fly geyser",
+              "chand baori",
+              "lake hillier",
+              "hand in the desert",
+              "door to hell"
+            ]
+          }
         }
       ];
       // ---- DOM ----------------------------------------------------------
       const $ = (id) => document.getElementById(id);
       const startScreen = $('startScreen'), gameScreen = $('gameScreen'), resultScreen = $('resultScreen');
+      const gameCard = $('gameCard'), lockStamp = $('lockStamp');
       const legend = $('legend'), dotsWrap = $('dots');
       const roundNum = $('roundNum'), scoreVal = $('scoreVal');
       const timerWrap = $('timerWrap'), timerFill = $('timerFill'), timeLeft = $('timeLeft');
@@ -3730,6 +4042,14 @@
         startTimer();
       }
 
+      function playLockAnimation() {
+        if (!gameCard) return;
+        gameCard.classList.remove('locking');
+        // force restart
+        void gameCard.offsetWidth;
+        gameCard.classList.add('locking');
+      }
+
       function submitCurrent() {
         if (state.locked) return;
         const raw = input.value.trim().replace(/\s+/g, ' ');
@@ -3751,7 +4071,23 @@
           input.focus();
           return;
         }
-        finishRound(raw, found, false, false);
+
+        // Lock-in animation before showing the result.
+        state.locked = true;
+        stopTimer();
+        input.disabled = true;
+        skipBtn.disabled = true;
+        errorEl.textContent = '';
+        if (lockStamp) lockStamp.textContent = 'Locked in';
+        playLockAnimation();
+        Sound.click();
+
+        const delay = reduceMotion ? 0 : 550;
+        setTimeout(() => {
+          state.locked = false; // finishRound will lock properly
+          skipBtn.disabled = false;
+          finishRound(raw, found, false, false);
+        }, delay);
       }
 
       function finishRound(raw, tierKey, timedOut, skipped) {

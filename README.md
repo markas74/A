@@ -24,8 +24,18 @@ A small, dependency-free browser game hub that runs entirely on GitHub Pages.
 - **Asteroids** (`/games/asteroids/`) - Thrust and blast asteroids.
 - **Frog Hop** (`/games/froghop/`) - Frog-crossing road/river game.
 - **Simon Says** (`/games/simon/`) - Memory pattern game.
-- **Markrillion** (`/games/markrillion/`) - Seven prompts, five rarity tiers, 2,400+ answers: the nichest answer scores the most.
+- **Markrillion** (`/games/markrillion/`) - Seven prompts per game (from 80+ prompts), five rarity tiers, 6,200+ answers: the nichest answer scores the most, with a small typo autocorrector.
 - **Tower Defense** (`/games/towerdefense/`) - Build/upgrade towers across 3 maps and defend against 25 waves.
+- **Reaction Time** (`/games/reaction/`) - Click as fast as you can when the screen turns green.
+- **Rock Paper Scissors** (`/games/rps/`) - Play the classic hand game vs the computer.
+- **Guess the Number** (`/games/guess/`) - Find the secret number with higher/lower hints.
+- **Hangman** (`/games/hangman/`) - Guess letters to reveal the hidden word.
+- **Typing Speed Test** (`/games/typing/`) - Measure your WPM and accuracy on a short prompt.
+- **Lights Out** (`/games/lightsout/`) - Toggle lights to turn them all off.
+- **Sliding Puzzle** (`/games/sliding/`) - Slide tiles into numerical order.
+- **Word Scramble** (`/games/wordscramble/`) - Unscramble letters to find the word.
+- **Quick Math** (`/games/quickmath/`) - Solve as many math problems as possible in 60 seconds.
+- **Aim Trainer** (`/games/aim/`) - Click targets quickly to test speed and accuracy.
 
 ## Why this works well on restricted networks
 

@@ -24,7 +24,7 @@ A small, dependency-free browser game hub that runs entirely on GitHub Pages.
 - **Asteroids** (`/games/asteroids/`) - Thrust and blast asteroids.
 - **Frog Hop** (`/games/froghop/`) - Frog-crossing road/river game.
 - **Simon Says** (`/games/simon/`) - Memory pattern game.
-- **Markrillion** (`/games/markrillion/`) - Seven prompts, five rarity tiers: the nichest answer scores the most.
+- **Markrillion** (`/games/markrillion/`) - Seven prompts, five rarity tiers, 2,400+ answers: the nichest answer scores the most.
 - **Tower Defense** (`/games/towerdefense/`) - Build/upgrade towers across 3 maps and defend against 25 waves.
 
 ## Why this works well on restricted networks

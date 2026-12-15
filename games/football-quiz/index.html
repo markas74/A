@@ -1,0 +1,399 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#1a7a3a">
+  <title>Test Your Football Knowledge</title>
+  <meta name="description" content="A multiple-choice soccer trivia game with hundreds of questions.">
+  <style>
+    :root{
+      --pitch:#1f8a43; --pitch2:#176c35; --line:rgba(255,255,255,.72);
+      --card:#f7f7f2; --ink:#173321; --muted:#4f6658;
+      --gold:#f4c84b; --good:#1f9d5a; --bad:#d9534f; --accent:#0f6a35;
+    }
+    *{box-sizing:border-box}
+    body{
+      margin:0; min-height:100vh; color:#fff;
+      font-family:"Trebuchet MS","Segoe UI",system-ui,-apple-system,sans-serif;
+      background:
+        radial-gradient(900px 500px at 50% -10%, #49b86f 0%, transparent 65%),
+        repeating-linear-gradient(90deg, rgba(255,255,255,.03) 0, rgba(255,255,255,.03) 60px, rgba(0,0,0,.03) 60px, rgba(0,0,0,.03) 120px),
+        linear-gradient(180deg, #2a9a52 0%, #1a7a3a 45%, #145f2e 100%);
+      padding:18px; overflow-x:hidden;
+    }
+    .wrap{max-width:920px;margin:0 auto;position:relative}
+    .top{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:14px;flex-wrap:wrap}
+    .back{color:#eaf8ef;text-decoration:none;font-size:14px;font-weight:800;padding:9px 14px;border-radius:999px;background:rgba(0,0,0,.18);border:1px solid rgba(255,255,255,.18)}
+    .back:hover{background:rgba(0,0,0,.28)}
+    .badge{font-size:12px;font-weight:800;padding:8px 12px;border-radius:999px;background:rgba(0,0,0,.18);border:1px solid rgba(255,255,255,.18);color:#f3fbf6}
+    .hero{position:relative;padding:28px 22px 20px;border:3px solid var(--line);border-radius:20px;background:
+      linear-gradient(180deg, rgba(255,255,255,.06), rgba(0,0,0,.06)),
+      repeating-linear-gradient(90deg, var(--pitch) 0, var(--pitch) 90px, var(--pitch2) 90px, var(--pitch2) 180px);
+      box-shadow:0 20px 60px rgba(0,0,0,.25); overflow:hidden; margin-bottom:16px;
+    }
+    .hero::before,.hero::after{content:"";position:absolute;border:3px solid rgba(255,255,255,.55);pointer-events:none}
+    .hero::before{left:50%;top:-3px;bottom:-3px;width:0;transform:translateX(-1.5px)}
+    .hero::after{width:160px;height:160px;border-radius:50%;left:50%;top:50%;transform:translate(-50%,-50%)}
+    .center-dot{position:absolute;left:50%;top:50%;width:10px;height:10px;background:rgba(255,255,255,.7);border-radius:50%;transform:translate(-50%,-50%)}
+    .box-l,.box-r{position:absolute;top:50%;width:90px;height:180px;border:3px solid rgba(255,255,255,.55);transform:translateY(-50%)}
+    .box-l{left:-3px;border-left:0}.box-r{right:-3px;border-right:0}
+    .kicker{position:relative;z-index:1;margin:0 0 6px;font-size:12px;font-weight:900;letter-spacing:.18em;text-transform:uppercase;color:#e8ffe9}
+    h1{position:relative;z-index:1;margin:0;font-size:clamp(30px,6vw,54px);line-height:1;letter-spacing:-.03em;text-shadow:0 4px 18px rgba(0,0,0,.2)}
+    h1 .ball{display:inline-block;filter:drop-shadow(0 4px 8px rgba(0,0,0,.25))}
+    .lead{position:relative;z-index:1;max-width:700px;margin:12px 0 0;color:#edf9f0;font-size:16px;line-height:1.5}
+    .panel{background:rgba(10,35,20,.28);border:1px solid rgba(255,255,255,.18);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);border-radius:18px;padding:16px;box-shadow:0 14px 35px rgba(0,0,0,.18)}
+    .setup{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;align-items:end}
+    .field label{display:block;font-size:11px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:#def3e4;margin-bottom:6px}
+    select,.btn{font:inherit}
+    select{width:100%;padding:12px 12px;border-radius:12px;border:1px solid rgba(255,255,255,.22);background:rgba(255,255,255,.95);color:#183524;font-weight:700}
+    .btn{border:0;border-radius:12px;padding:13px 16px;font-weight:900;cursor:pointer;transition:transform .12s ease,filter .12s ease}
+    .btn:hover{transform:translateY(-1px);filter:brightness(1.02)}
+    .btn:active{transform:translateY(0)}
+    .btn.primary{background:linear-gradient(180deg,#ffe07a,#f4c84b);color:#2d2507;box-shadow:0 8px 20px rgba(0,0,0,.18)}
+    .btn.secondary{background:rgba(255,255,255,.12);color:#fff;border:1px solid rgba(255,255,255,.22)}
+    .btn.full{width:100%}
+    .stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-top:14px}
+    .stat{background:rgba(0,0,0,.16);border:1px solid rgba(255,255,255,.12);border-radius:14px;padding:12px 14px}
+    .stat .label{font-size:11px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:#d8eee0}
+    .stat .value{margin-top:4px;font-size:26px;font-weight:900;color:#fff}
+    .stat .value.good{color:#baf3cd}.stat .value.gold{color:#ffe07a}
+    .game{margin-top:16px}
+    .q-meta{display:flex;justify-content:space-between;gap:10px;align-items:center;margin-bottom:10px;flex-wrap:wrap}
+    .q-count{font-size:13px;font-weight:800;color:#e8f8ec}
+    .progress{height:10px;background:rgba(0,0,0,.2);border-radius:999px;overflow:hidden;border:1px solid rgba(255,255,255,.1);margin-bottom:14px}
+    .progress-fill{height:100%;width:0%;background:linear-gradient(90deg,#ffe07a,#7df0a8);transition:width .25s ease}
+    .question-card{background:var(--card);color:var(--ink);border-radius:18px;padding:22px;box-shadow:0 14px 34px rgba(0,0,0,.2)}
+    .q-kicker{font-size:11px;font-weight:900;letter-spacing:.14em;text-transform:uppercase;color:#2f7a52;margin:0 0 8px}
+    .question{margin:0 0 18px;font-size:clamp(22px,3.8vw,32px);line-height:1.2;letter-spacing:-.02em}
+    .answers{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+    .answer{display:flex;gap:12px;align-items:flex-start;text-align:left;padding:14px 14px;border-radius:14px;border:2px solid #d8e3da;background:#fff;color:#183524;font:inherit;font-weight:700;cursor:pointer;min-height:64px}
+    .answer:hover:not([disabled]){border-color:#8fcaa6;background:#f4fbf7;transform:translateY(-1px)}
+    .answer[disabled]{cursor:default}
+    .letter{flex:0 0 30px;height:30px;border-radius:8px;display:grid;place-items:center;background:#e8efe9;color:#2e5a42;font-size:13px;font-weight:900}
+    .answer.correct{border-color:#2ca862;background:#ebfbf1}
+    .answer.correct .letter{background:#2ca862;color:#fff}
+    .answer.wrong{border-color:#de6a66;background:#fff1f0}
+    .answer.wrong .letter{background:#de6a66;color:#fff}
+    .answer.dim{opacity:.65}
+    .feedback{min-height:28px;margin-top:14px;font-size:15px;font-weight:800;color:#4f6658}
+    .feedback.good{color:#1f7f4a}.feedback.bad{color:#c84a46}
+    .actions{display:flex;gap:10px;margin-top:14px;flex-wrap:wrap}
+    .actions .btn{min-width:150px}
+    .result{display:none;margin-top:16px;text-align:center}
+    .result.show{display:block}
+    .score-big{font-size:56px;font-weight:900;line-height:1;color:#ffe07a;margin:8px 0}
+    .result-card{background:var(--card);color:var(--ink);border-radius:18px;padding:28px 22px;box-shadow:0 14px 34px rgba(0,0,0,.2)}
+    .result-card h2{margin:0;font-size:30px}
+    .result-card p{color:var(--muted);font-size:16px;line-height:1.55;margin:10px 0 0}
+    .result-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:18px 0}
+    .mini{background:#eef5f0;border-radius:12px;padding:12px}
+    .mini .label{font-size:11px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:#5a7163}
+    .mini .value{font-size:24px;font-weight:900;color:#183524;margin-top:4px}
+    .small-note{margin-top:14px;color:#def1e5;font-size:13px;text-align:center}
+    @media (max-width:800px){.setup{grid-template-columns:1fr 1fr}.stats{grid-template-columns:1fr 1fr}}
+    @media (max-width:640px){.answers{grid-template-columns:1fr}.setup{grid-template-columns:1fr}.hero{padding:22px 16px}.box-l,.box-r{display:none}.hero::after{width:110px;height:110px}}
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="top">
+      <a class="back" href="../../">← Back to Arcade</a>
+      <div class="badge" id="bankBadge">⚽ Loading questions...</div>
+    </div>
+
+    <div class="hero">
+      <div class="box-l"></div><div class="box-r"></div><div class="center-dot"></div>
+      <p class="kicker">Soccer trivia</p>
+      <h1><span class="ball">⚽</span> Test Your Football Knowledge</h1>
+      <p class="lead">From World Cups to club legends, rules to records. Pick an answer, learn the right one, and see how much you really know about the beautiful game.</p>
+    </div>
+
+    <div class="panel">
+      <div class="setup">
+        <div class="field">
+          <label for="mode">Mode</label>
+          <select id="mode">
+            <option value="10">Quick Kick (10)</option>
+            <option value="20" selected>Match Day (20)</option>
+            <option value="35">Full 90 (35)</option>
+            <option value="50">Champions League (50)</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="difficulty">Challenge</label>
+          <select id="difficulty">
+            <option value="all" selected>All questions</option>
+            <option value="worldcup">World Cup / tournaments</option>
+            <option value="clubs">Clubs & leagues</option>
+            <option value="players">Players & legends</option>
+            <option value="rules">Rules & basics</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="timer">Timer</label>
+          <select id="timer">
+            <option value="off" selected>No timer</option>
+            <option value="15">15 sec / question</option>
+            <option value="10">10 sec / question</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>&nbsp;</label>
+          <button class="btn primary full" id="startBtn">Kick Off</button>
+        </div>
+      </div>
+
+      <div class="stats">
+        <div class="stat"><div class="label">Question</div><div class="value" id="statQ">0/0</div></div>
+        <div class="stat"><div class="label">Score</div><div class="value gold" id="statScore">0</div></div>
+        <div class="stat"><div class="label">Streak</div><div class="value good" id="statStreak">0</div></div>
+        <div class="stat"><div class="label">Time</div><div class="value" id="statTime">—</div></div>
+      </div>
+    </div>
+
+    <div class="game" id="gameArea">
+      <div class="q-meta">
+        <div class="q-count" id="qCount">Ready when you are.</div>
+        <div class="q-count" id="categoryLabel"></div>
+      </div>
+      <div class="progress"><div class="progress-fill" id="progressFill"></div></div>
+
+      <div class="question-card">
+        <p class="q-kicker" id="qKicker">Warm up</p>
+        <h2 class="question" id="questionText">Press “Kick Off” to start your football quiz.</h2>
+        <div class="answers" id="answers"></div>
+        <div class="feedback" id="feedback">Choose a mode and test your football knowledge.</div>
+        <div class="actions">
+          <button class="btn primary" id="nextBtn" disabled>Next Question</button>
+          <button class="btn secondary" id="restartBtn">Restart</button>
+        </div>
+      </div>
+
+      <div class="result" id="result">
+        <div class="result-card">
+          <p class="q-kicker">Full time</p>
+          <h2 id="resultTitle">Nice game!</h2>
+          <div class="score-big" id="resultScore">0/0</div>
+          <p id="resultMsg"></p>
+          <div class="result-grid">
+            <div class="mini"><div class="label">Accuracy</div><div class="value" id="resultAcc">0%</div></div>
+            <div class="mini"><div class="label">Best Streak</div><div class="value" id="resultStreak">0</div></div>
+            <div class="mini"><div class="label">Rank</div><div class="value" id="resultRank">—</div></div>
+          </div>
+          <button class="btn primary" id="playAgainBtn">Play Again</button>
+        </div>
+      </div>
+      <p class="small-note">Tip: no external assets or libraries — everything runs locally in your browser.</p>
+    </div>
+  </div>
+
+  <script src="questions.js"></script>
+  <script>
+    (() => {
+      const all = Array.isArray(window.FOOTBALL_QUESTIONS) ? window.FOOTBALL_QUESTIONS.slice() : [];
+      const byCat = {
+        all: all,
+        worldcup: all.filter(q => /World Cup|Euro|Copa|AFCON|Nations League|Golden Boot|hosted|final|tournament|hat-trick in the 19|hat-trick in the 20/i.test(q.q)),
+        clubs: all.filter(q => /club|Premier League|La Liga|Serie A|Bundesliga|Ligue 1|Champions League|stadium|Anfield|Old Trafford|Camp Nou|Bernab|San Siro|derby|Chelsea|Arsenal|Liverpool|Manchester|Barcelona|Real Madrid|Bayern|PSG|Juventus|Milan|Inter|Tottenham|Napoli|Dortmund|Ajax|Celtic|Rangers|Porto|Benfica|manager|treble|Invincibles|title/i.test(q.q)),
+        players: all.filter(q => /Who|Which player|Which country is|scored|Ballon d'Or|captain|goalkeeper|striker|Messi|Ronaldo|Neymar|Mbapp|Haaland|Salah|Beckham|Zidane|Pele|Maradona|Modric|Kane|Bellingham|Son|Yamal|Ronaldinho|Iniesta|Xavi|Rooney|Suarez|Ibrahim/i.test(q.q)),
+        rules: all.filter(q => /How many players|minutes|half|points|card|offside|penalty|corner|goal kick|throw-in|VAR|clean sheet|brace|hat-trick|substitute|referee|restart|extra time|Golden goal|number 9|number 10|goalkeeper\?$/i.test(q.q)),
+      };
+      // ensure categories have fallback
+      for (const k of Object.keys(byCat)) if (!byCat[k].length) byCat[k] = all;
+
+      const els = {
+        bankBadge: document.getElementById('bankBadge'),
+        mode: document.getElementById('mode'),
+        difficulty: document.getElementById('difficulty'),
+        timer: document.getElementById('timer'),
+        startBtn: document.getElementById('startBtn'),
+        statQ: document.getElementById('statQ'),
+        statScore: document.getElementById('statScore'),
+        statStreak: document.getElementById('statStreak'),
+        statTime: document.getElementById('statTime'),
+        qCount: document.getElementById('qCount'),
+        categoryLabel: document.getElementById('categoryLabel'),
+        progressFill: document.getElementById('progressFill'),
+        qKicker: document.getElementById('qKicker'),
+        questionText: document.getElementById('questionText'),
+        answers: document.getElementById('answers'),
+        feedback: document.getElementById('feedback'),
+        nextBtn: document.getElementById('nextBtn'),
+        restartBtn: document.getElementById('restartBtn'),
+        result: document.getElementById('result'),
+        resultTitle: document.getElementById('resultTitle'),
+        resultScore: document.getElementById('resultScore'),
+        resultMsg: document.getElementById('resultMsg'),
+        resultAcc: document.getElementById('resultAcc'),
+        resultStreak: document.getElementById('resultStreak'),
+        resultRank: document.getElementById('resultRank'),
+        playAgainBtn: document.getElementById('playAgainBtn'),
+      };
+
+      const state = { pool: [], idx: 0, score: 0, streak: 0, bestStreak: 0, answered: false, timer: null, timeLeft: 0, timerOn: false, total: 0 };
+      els.bankBadge.textContent = '⚽ ' + all.length + ' questions in the bank';
+
+      function shuffle(a){ for(let i=a.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [a[i],a[j]]=[a[j],a[i]]; } return a; }
+      function sample(arr, n){ return shuffle(arr.slice()).slice(0, n); }
+
+      function setStats(){
+        els.statQ.textContent = Math.min(state.idx + (state.answered ? 1 : 0), state.total) + '/' + state.total;
+        els.statScore.textContent = String(state.score);
+        els.statStreak.textContent = String(state.streak);
+        els.statTime.textContent = state.timerOn ? String(state.timeLeft) + 's' : '—';
+        const done = state.idx + (state.answered ? 1 : 0);
+        els.progressFill.style.width = (state.total ? (done/state.total)*100 : 0) + '%';
+      }
+
+      function stopTimer(){ clearInterval(state.timer); state.timer = null; }
+      function startTimer(){
+        stopTimer();
+        if(!state.timerOn) { els.statTime.textContent = '—'; return; }
+        state.timeLeft = Number(els.timer.value) || 15;
+        setStats();
+        state.timer = setInterval(() => {
+          state.timeLeft -= 1;
+          if(state.timeLeft <= 0){ state.timeLeft = 0; setStats(); stopTimer(); timeUp(); }
+          else setStats();
+        }, 1000);
+      }
+
+      function currentQ(){ return state.pool[state.idx]; }
+
+      function renderQuestion(){
+        const q = currentQ();
+        state.answered = false;
+        els.result.classList.remove('show');
+        els.nextBtn.disabled = true;
+        els.qCount.textContent = 'Question ' + (state.idx + 1) + ' of ' + state.total;
+        const catNames = {all:'All football', worldcup:'Tournaments', clubs:'Clubs & leagues', players:'Players & legends', rules:'Rules & basics'};
+        els.categoryLabel.textContent = catNames[els.difficulty.value] || 'Football';
+        els.qKicker.textContent = 'Question ' + (state.idx + 1);
+        els.questionText.textContent = q.q;
+        els.feedback.textContent = state.timerOn ? 'Pick the right answer before time runs out.' : 'Pick the right answer.';
+        els.feedback.className = 'feedback';
+        els.answers.innerHTML = '';
+        const letters = ['A','B','C','D'];
+        q.options.forEach((opt, i) => {
+          const btn = document.createElement('button');
+          btn.className = 'answer';
+          btn.type = 'button';
+          btn.innerHTML = '<span class="letter">'+letters[i]+'</span><span>'+escapeHtml(opt)+'</span>';
+          btn.addEventListener('click', () => choose(i));
+          els.answers.appendChild(btn);
+        });
+        setStats();
+        startTimer();
+      }
+
+      function escapeHtml(s){ return String(s).replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m])); }
+
+      function lockAnswers(correct, chosen){
+        [...els.answers.children].forEach((btn, i) => {
+          btn.disabled = true;
+          if(i === correct) btn.classList.add('correct');
+          else if(i === chosen) btn.classList.add('wrong');
+          else btn.classList.add('dim');
+        });
+      }
+
+      function choose(i){
+        if(state.answered) return;
+        state.answered = true;
+        stopTimer();
+        const q = currentQ();
+        const correct = q.answer;
+        lockAnswers(correct, i);
+        if(i === correct){
+          state.score += 1;
+          state.streak += 1;
+          if(state.streak > state.bestStreak) state.bestStreak = state.streak;
+          els.feedback.textContent = streakMsg(state.streak);
+          els.feedback.className = 'feedback good';
+        } else {
+          state.streak = 0;
+          els.feedback.textContent = 'Not quite. Correct answer: ' + q.options[correct] + '.';
+          els.feedback.className = 'feedback bad';
+        }
+        els.nextBtn.disabled = false;
+        els.nextBtn.textContent = state.idx >= state.total - 1 ? 'See Full Time Result' : 'Next Question';
+        setStats();
+      }
+
+      function streakMsg(s){
+        if(s >= 5) return 'GOAL! ' + s + ' in a row!';
+        if(s >= 3) return 'Nice! ' + s + ' correct in a row!';
+        return 'Correct!';
+      }
+
+      function timeUp(){
+        if(state.answered) return;
+        state.answered = true;
+        const q = currentQ();
+        lockAnswers(q.answer, -1);
+        state.streak = 0;
+        els.feedback.textContent = "Time's up! Correct answer: " + q.options[q.answer] + '.';
+        els.feedback.className = 'feedback bad';
+        els.nextBtn.disabled = false;
+        els.nextBtn.textContent = state.idx >= state.total - 1 ? 'See Full Time Result' : 'Next Question';
+        setStats();
+      }
+
+      function finish(){
+        stopTimer();
+        const pct = state.total ? Math.round((state.score/state.total)*100) : 0;
+        els.result.classList.add('show');
+        els.resultScore.textContent = state.score + '/' + state.total;
+        els.resultAcc.textContent = pct + '%';
+        els.resultStreak.textContent = String(state.bestStreak);
+        let rank='Benchwarmer', title='Keep training!', msg='Good effort. Have another go and climb the table.';
+        if(pct === 100){ rank='GOAT'; title='Perfect hat-trick season!'; msg='Flawless. You know your football inside out.'; }
+        else if(pct >= 85){ rank='Legend'; title='World class!'; msg='That was a top-tier performance. Serious football knowledge.'; }
+        else if(pct >= 70){ rank='Star Player'; title='Great game!'; msg='Strong performance. You know your stuff.'; }
+        else if(pct >= 50){ rank='Starter'; title='Solid shift!'; msg='Decent score. A bit more practice and you\'ll be a star.'; }
+        else if(pct >= 30){ rank='Squad Player'; title='Not bad!'; msg='You got some good ones. Try another round.'; }
+        els.resultRank.textContent = rank;
+        els.resultTitle.textContent = title;
+        els.resultMsg.textContent = msg + ' (' + state.score + ' correct out of ' + state.total + '.)';
+        els.qCount.textContent = 'Match complete';
+        els.questionText.textContent = 'Full time whistle!';
+        els.answers.innerHTML = '';
+        els.feedback.textContent = 'Press Play Again for a new set of questions.';
+        els.feedback.className = 'feedback';
+        els.nextBtn.disabled = true;
+        setStats();
+        els.result.scrollIntoView({behavior:'smooth', block:'nearest'});
+      }
+
+      function next(){
+        if(!state.answered) return;
+        if(state.idx >= state.total - 1){ finish(); return; }
+        state.idx += 1;
+        renderQuestion();
+      }
+
+      function start(){
+        const cat = els.difficulty.value;
+        const pool = byCat[cat] && byCat[cat].length ? byCat[cat] : all;
+        const n = Math.min(Number(els.mode.value) || 20, pool.length);
+        state.pool = sample(pool, n);
+        state.total = n;
+        state.idx = 0; state.score = 0; state.streak = 0; state.bestStreak = 0; state.answered = false;
+        state.timerOn = els.timer.value !== 'off';
+        els.result.classList.remove('show');
+        renderQuestion();
+      }
+
+      els.startBtn.addEventListener('click', start);
+      els.nextBtn.addEventListener('click', next);
+      els.restartBtn.addEventListener('click', start);
+      els.playAgainBtn.addEventListener('click', () => { start(); window.scrollTo({top:0,behavior:'smooth'}); });
+      document.addEventListener('keydown', (e) => {
+        if(e.key >= '1' && e.key <= '4'){ const btn = els.answers.children[Number(e.key)-1]; if(btn) btn.click(); }
+        if(e.key === 'Enter' && !els.nextBtn.disabled) { e.preventDefault(); next(); }
+      });
+    })();
+  </script>
+</body>
+</html>

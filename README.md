@@ -44,6 +44,7 @@ A dependency-free browser game hub that runs entirely on GitHub Pages.
 - **Blackjack** (`/games/blackjack/`) - Classic blackjack vs the dealer.
 - **Word Guess** (`/games/wordguess/`) - 5-letter word guessing with clues.
 - **Sudoku** (`/games/sudoku/`) - Fill the 9x9 grid (easy/medium/hard).
+- **Test Your Football Knowledge** (`/games/football-quiz/`) - Multiple-choice soccer trivia with hundreds of questions.
 
 ## Why this works well on restricted networks
 

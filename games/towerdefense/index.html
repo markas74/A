@@ -29,8 +29,34 @@
     .layout { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 14px; align-items: start; }
     @media (max-width: 1040px) { .layout { grid-template-columns: 1fr; } }
     .board-panel { background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.1); border-radius: 14px; padding: 10px; box-shadow: 0 16px 40px rgba(0,0,0,0.25); }
-    .board { position: relative; width: 100%; aspect-ratio: 16 / 10; border-radius: 10px; overflow: hidden; background: #6ea35f; }
+    .board { position: relative; width: 100%; aspect-ratio: 16 / 10; border-radius: 10px; overflow: hidden; background: #6ea35f; box-shadow: inset 0 0 0 2px rgba(255,255,255,0.08), 0 10px 24px rgba(0,0,0,0.25); }
     canvas { display: block; width: 100%; height: 100%; touch-action: none; cursor: crosshair; }
+    .start-screen {
+      position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
+      padding: 24px; background: linear-gradient(180deg, rgba(18,36,20,0.28), rgba(10,20,12,0.62));
+      backdrop-filter: blur(1.5px); z-index: 5;
+    }
+    .start-screen.hidden { display: none; }
+    .start-card {
+      width: min(560px, 100%); background: rgba(20, 38, 22, 0.88); border: 1px solid rgba(255,255,255,0.14);
+      border-radius: 18px; padding: 28px 24px; text-align: center; box-shadow: 0 20px 50px rgba(0,0,0,0.35);
+    }
+    .start-badge { display:inline-block; padding: 6px 10px; border-radius: 999px; background: rgba(255,224,107,0.14); border:1px solid rgba(255,224,107,0.28); color:#ffe89a; font-size:12px; font-weight:800; letter-spacing:0.08em; text-transform:uppercase; margin-bottom: 10px; }
+    .start-card h2 { margin: 0; font-size: 44px; line-height: 1; letter-spacing: -0.02em; color: #f6fbf6; }
+    .start-card p { margin: 12px auto 0; max-width: 420px; color: #d7e8d7; font-size: 15px; line-height: 1.6; }
+    .start-stats { display:flex; gap:10px; justify-content:center; flex-wrap:wrap; margin: 18px 0 18px; }
+    .start-stat { min-width: 110px; padding: 10px 12px; border-radius: 10px; background: rgba(255,255,255,0.06); border:1px solid rgba(255,255,255,0.1); color:#cfe3cf; font-size:12px; }
+    .start-stat b { display:block; color:#fff; font-size:20px; margin-top:4px; }
+    .start-actions { display:flex; gap:10px; justify-content:center; flex-wrap:wrap; margin-top: 8px; }
+    .start-btn {
+      font: inherit; font-weight: 800; font-size: 16px; color: #1f2a12; background: #ffe06b; border: 0;
+      padding: 12px 22px; border-radius: 12px; cursor: pointer; min-width: 160px;
+      box-shadow: 0 8px 18px rgba(0,0,0,0.2);
+    }
+    .start-btn:hover { filter: brightness(1.03); }
+    .start-btn.secondary { background: rgba(255,255,255,0.1); color: #f2f9f2; border: 1px solid rgba(255,255,255,0.16); box-shadow:none; font-weight:700; }
+    .start-controls { margin-top: 16px; color:#bfd6bf; font-size: 12px; line-height: 1.7; }
+    .start-controls span { color:#eef7ef; }
     .msgbar { margin-top: 10px; display: flex; justify-content: space-between; gap: 10px; align-items: flex-start; flex-wrap: wrap; }
     .msg { min-height: 22px; color: #e6f3e6; font-size: 14px; font-weight: 700; flex: 1; }
     .hint { color: #bfd6bf; font-size: 12px; }
@@ -93,9 +119,29 @@
       <div class="board-panel">
         <div class="board">
           <canvas id="c" width="960" height="600" aria-label="Tower defense game board" role="img"></canvas>
+          <div class="start-screen" id="startScreen">
+            <div class="start-card">
+              <div class="start-badge">Mini Arcade</div>
+              <h2>Tower Defense</h2>
+              <p>Defend the base by building towers, surviving waves, and upgrading your defenses across 3 maps.</p>
+              <div class="start-stats">
+                <div class="start-stat">Maps<b>3</b></div>
+                <div class="start-stat">Waves per map<b>25</b></div>
+                <div class="start-stat">Best wave<b id="startBest">0</b></div>
+              </div>
+              <div class="start-actions">
+                <button class="start-btn" id="playBtn" type="button">Play</button>
+                <button class="start-btn secondary" id="startMapBtn" type="button">Choose Map</button>
+              </div>
+              <div class="start-controls">
+                <span>How to play:</span> Select a tower, then double-click grass to place it. Start waves when ready. <br>
+                <span>Controls:</span> Double-click to place · Click to select · Space start wave · U upgrade · S sell · P pause
+              </div>
+            </div>
+          </div>
         </div>
         <div class="msgbar">
-          <div class="msg" id="msg">Select a tower, then click the map to build. Press Start Wave when ready.</div>
+          <div class="msg" id="msg">Select a tower, then double-click the map to build. Press Start Wave when ready.</div>
           <div class="hint">Shortcuts: <span class="kbd">Space</span> wave <span class="kbd">P</span> pause <span class="kbd">U</span> upgrade <span class="kbd">S</span> sell</div>
         </div>
       </div>
@@ -133,6 +179,7 @@
 
         <div class="small">
           <strong>Tips:</strong> Cannon is a solid start. Sniper handles tanks/bosses. Ice slows crowds. Splash is great for groups. Tesla chains damage to nearby enemies. Mix towers and upgrade key positions.
+          <br><span style="color:#d7ead7">Visuals:</span> each map now has its own terrain style, props, and a clearer spawn/base design.
         </div>
       </div>
     </div>
@@ -169,6 +216,10 @@
   const autoWaveToggle = document.getElementById('autoWaveToggle');
   const mapSelect = document.getElementById('mapSelect');
   const restartBtn = document.getElementById('restartBtn');
+  const startScreen = document.getElementById('startScreen');
+  const playBtn = document.getElementById('playBtn');
+  const startMapBtn = document.getElementById('startMapBtn');
+  const startBestEl = document.getElementById('startBest');
 
   const BEST_KEY = 'mini-arcade-td-best-wave';
   const TARGET_MODES = ['first', 'last', 'strongest', 'weakest'];
@@ -233,6 +284,17 @@
   let pathSet = new Set();
   let buildable = [];
 
+  let decorations = [];
+  function seededRand(seed) {
+    let t = seed >>> 0;
+    return function() {
+      t += 0x6D2B79F5;
+      let r = Math.imul(t ^ (t >>> 15), 1 | t);
+      r ^= r + Math.imul(r ^ (r >>> 7), 61 | r);
+      return ((r ^ (r >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+
   function loadLevelConfig(index) {
     currentLevel = Math.max(0, Math.min(LEVELS.length - 1, index));
     const lvl = LEVELS[currentLevel];
@@ -245,6 +307,36 @@
         buildable.push(!pathSet.has(c + ',' + r));
       }
     }
+    // decorative props (visual only)
+    decorations = [];
+    const rnd = seededRand(12345 + currentLevel * 999);
+    const themes = [
+      { trees:['#2f7a3a','#3f8f45','#2a6f35'], rocks:['#8a8f86','#7a8078'], flowers:['#ffd36e','#ff9fc2','#fff2a8'] },
+      { trees:['#6f7a3a','#8a8f45','#5f6f35'], rocks:['#9a8f7a','#7f7668'], flowers:['#ffd36e','#ffb07a','#ffe59a'] },
+      { trees:['#2f6f5a','#3a8a6a','#2a5f4f'], rocks:['#7f8a8a','#6a7678'], flowers:['#a8e6ff','#ffd3f2','#fff2a8'] }
+    ];
+    const theme = themes[currentLevel] || themes[0];
+    for (let r = 0; r < ROWS; r++) {
+      for (let c = 0; c < COLS; c++) {
+        if (pathSet.has(c + ',' + r)) continue;
+        const x = c * TILE + TILE/2;
+        const y = r * TILE + TILE/2;
+        const roll = rnd();
+        // keep corners / start-end area a bit cleaner
+        const nearStart = Math.hypot(x - path[0].x, y - path[0].y) < 90;
+        const nearEnd = Math.hypot(x - path[path.length-1].x, y - path[path.length-1].y) < 90;
+        if (nearStart || nearEnd) continue;
+        if (roll < 0.10) {
+          decorations.push({type:'tree', x: x + (rnd()-0.5)*18, y: y + (rnd()-0.5)*14, s: 0.8 + rnd()*0.5, color: theme.trees[Math.floor(rnd()*theme.trees.length)]});
+        } else if (roll < 0.16) {
+          decorations.push({type:'rock', x: x + (rnd()-0.5)*20, y: y + (rnd()-0.5)*18, s: 0.7 + rnd()*0.7, color: theme.rocks[Math.floor(rnd()*theme.rocks.length)]});
+        } else if (roll < 0.28) {
+          decorations.push({type:'flower', x: x + (rnd()-0.5)*22, y: y + (rnd()-0.5)*22, s: 0.6 + rnd()*0.6, color: theme.flowers[Math.floor(rnd()*theme.flowers.length)]});
+        } else if (roll < 0.33) {
+          decorations.push({type:'tuft', x: x + (rnd()-0.5)*24, y: y + (rnd()-0.5)*24, s: 0.6 + rnd()*0.8, color: 'rgba(30,70,30,0.25)'});
+        }
+      }
+    }
     return lvl;
   }
 
@@ -255,9 +347,12 @@
   let selectedTower = null;
   let hoverCell = null;
   let last = 0;
+  let lastPointerClickTime = 0;
+  let lastPointerClickCell = '';
   let audioCtx = null;
   let soundEnabled = true;
   let autoWave = false;
+  let gameStarted = false;
 
   function loadBest() { try { bestWave = parseInt(localStorage.getItem(BEST_KEY), 10) || 0; } catch (_) { bestWave = 0; } }
   function saveBest() { try { localStorage.setItem(BEST_KEY, String(bestWave)); } catch (_) {} }
@@ -299,17 +394,17 @@
   function setMsg(t) { msgEl.textContent = t; }
 
   function syncHUD() {
-    const lvl = LEVELS[currentLevel];
     levelNameEl.textContent = (currentLevel + 1) + '/' + LEVELS.length;
     moneyEl.textContent = '$' + money;
     livesEl.textContent = String(lives);
     waveEl.textContent = wave + ' / ' + maxWaves;
     scoreEl.textContent = String(score);
     bestEl.textContent = String(bestWave);
+    if (startBestEl) startBestEl.textContent = String(bestWave);
     if (gameOver) startWaveBtn.textContent = 'Restart Level';
     else if (won) startWaveBtn.textContent = (currentLevel < LEVELS.length - 1 ? 'Next Level' : 'Restart Campaign');
     else startWaveBtn.textContent = (waveInProgress ? 'Wave Running...' : (wave >= maxWaves ? 'All Clear' : 'Start Wave'));
-    startWaveBtn.disabled = waveInProgress && !gameOver && !won;
+    startWaveBtn.disabled = (!gameStarted) || (waveInProgress && !gameOver && !won);
     speedBtn.textContent = 'Speed: ' + speedMult + 'x';
     pauseBtn.textContent = paused ? 'Resume' : 'Pause';
     if (mapSelect) mapSelect.value = String(currentLevel);
@@ -407,12 +502,33 @@
     selectedBuildType = 'cannon';
     hoverCell = null;
     last = 0;
-    setMsg(lvl.name + ': Build your defenses, then press Start Wave.');
+    if (startScreen) startScreen.classList.toggle('hidden', gameStarted);
+    setMsg(gameStarted ? (lvl.name + ': Select a tower, then double-click grass to build. Press Start Wave when ready.') : 'Press Play to start defending your base.');
     syncHUD();
     renderTowerButtons();
     renderInfo();
     renderWavePreview();
     draw();
+  }
+
+  function showStartScreen() {
+    gameStarted = false;
+    paused = false;
+    if (startScreen) startScreen.classList.remove('hidden');
+    setMsg('Press Play to start defending your base.');
+    syncHUD();
+    renderTowerButtons();
+    renderInfo();
+    renderWavePreview();
+    draw();
+  }
+
+  function beginGame() {
+    gameStarted = true;
+    if (startScreen) startScreen.classList.add('hidden');
+    ensureAudio();
+    setMsg(LEVELS[currentLevel].name + ': Select a tower, then double-click grass to build. Press Start Wave when ready.');
+    syncHUD();
   }
 
   function canBuildAt(c, r) {
@@ -815,7 +931,7 @@
   }
 
   function update(dt) {
-    if (gameOver || won || paused) return;
+    if (!gameStarted || gameOver || won || paused) return;
     if (!waveInProgress && autoWave && betweenWaveTimer > 0) {
       betweenWaveTimer -= dt;
       if (betweenWaveTimer <= 0 && !waveInProgress && wave < maxWaves) startWave();
@@ -829,37 +945,85 @@
   }
 
   // ---------- Rendering ----------
+  function getMapTheme() {
+    const themes = [
+      { grassA:'#74ad64', grassB:'#69a15a', pathA:'#ccb27a', pathB:'#c3a86f', pathEdge:'rgba(92,67,38,0.22)', water:null, name:'meadow' },
+      { grassA:'#8fa867', grassB:'#7f9858', pathA:'#c9b27d', pathB:'#bfa46e', pathEdge:'rgba(92,67,38,0.24)', water:null, name:'canyon' },
+      { grassA:'#6aa07a', grassB:'#5f946f', pathA:'#c7b686', pathB:'#baa577', pathEdge:'rgba(70,60,40,0.24)', water:'pond', name:'switchback' }
+    ];
+    return themes[currentLevel] || themes[0];
+  }
+
   function drawGrid() {
+    const theme = getMapTheme();
+    // base grass
     for (let r = 0; r < ROWS; r++) {
       for (let c = 0; c < COLS; c++) {
         const x = c * TILE, y = r * TILE;
         const onPath = pathSet.has(c + ',' + r);
         if (onPath) {
-          ctx.fillStyle = (r + c) % 2 === 0 ? '#ccb27a' : '#c3a86f';
+          ctx.fillStyle = (r + c) % 2 === 0 ? theme.pathA : theme.pathB;
         } else {
-          ctx.fillStyle = (r + c) % 2 === 0 ? '#74ad64' : '#69a15a';
+          ctx.fillStyle = (r + c) % 2 === 0 ? theme.grassA : theme.grassB;
         }
         ctx.fillRect(x, y, TILE, TILE);
-        ctx.strokeStyle = 'rgba(0,0,0,0.05)';
-        ctx.strokeRect(x, y, TILE, TILE);
+        // subtle texture
         if (!onPath) {
-          // subtle grass specks
-          ctx.fillStyle = 'rgba(255,255,255,0.04)';
+          ctx.fillStyle = 'rgba(255,255,255,0.035)';
           ctx.fillRect(x + 8, y + 10, 2, 2);
           ctx.fillRect(x + 38, y + 42, 2, 2);
           ctx.fillRect(x + 20, y + 30, 2, 2);
+          ctx.fillStyle = 'rgba(20,50,20,0.04)';
+          ctx.fillRect(x + 44, y + 16, 2, 2);
+          ctx.fillRect(x + 14, y + 46, 2, 2);
+        } else {
+          ctx.fillStyle = 'rgba(80,55,25,0.06)';
+          ctx.fillRect(x + 10, y + 14, 3, 2);
+          ctx.fillRect(x + 36, y + 38, 2, 3);
+          ctx.fillRect(x + 22, y + 26, 2, 2);
         }
       }
     }
 
-    // path edges
-    ctx.strokeStyle = 'rgba(92, 67, 38, 0.22)';
-    ctx.lineWidth = 2;
+    // ambient map details
+    if (currentLevel === 1) {
+      // canyon cliffs on corners
+      ctx.fillStyle = 'rgba(90,70,50,0.12)';
+      ctx.fillRect(0,0,W,10); ctx.fillRect(0,H-10,W,10);
+      ctx.fillRect(0,0,10,H); ctx.fillRect(W-10,0,10,H);
+    }
+    if (currentLevel === 2) {
+      // little pond decoration (non-buildable feel but actually buildable avoided by not placing; visual only)
+      ctx.save();
+      ctx.fillStyle = 'rgba(70,150,200,0.28)';
+      roundRect(860, 40, 80, 70, 18); ctx.fill();
+      ctx.strokeStyle = 'rgba(170,230,255,0.45)';
+      ctx.lineWidth = 2;
+      ctx.stroke();
+      ctx.strokeStyle = 'rgba(255,255,255,0.25)';
+      ctx.beginPath(); ctx.arc(890, 68, 10, 0.2, Math.PI+0.2); ctx.stroke();
+      ctx.beginPath(); ctx.arc(912, 86, 7, 0.2, Math.PI+0.2); ctx.stroke();
+      ctx.restore();
+    }
+
+    // path edge highlights
     for (let r = 0; r < ROWS; r++) {
       for (let c = 0; c < COLS; c++) {
         if (!pathSet.has(c + ',' + r)) continue;
         const x = c * TILE, y = r * TILE;
+        ctx.strokeStyle = theme.pathEdge;
+        ctx.lineWidth = 2;
         ctx.strokeRect(x+3, y+3, TILE-6, TILE-6);
+        // blend into adjacent path tiles
+        ctx.fillStyle = (r+c)%2===0 ? theme.pathA : theme.pathB;
+        const n = pathSet.has(c + ',' + (r-1));
+        const s = pathSet.has(c + ',' + (r+1));
+        const e = pathSet.has((c+1) + ',' + r);
+        const w = pathSet.has((c-1) + ',' + r);
+        if (n) ctx.fillRect(x+4, y-2, TILE-8, 6);
+        if (s) ctx.fillRect(x+4, y+TILE-4, TILE-8, 6);
+        if (e) ctx.fillRect(x+TILE-4, y+4, 6, TILE-8);
+        if (w) ctx.fillRect(x-2, y+4, 6, TILE-8);
       }
     }
 
@@ -878,27 +1042,105 @@
 
     // start/end zones
     const start = path[0], end = path[path.length-1];
-    ctx.fillStyle = 'rgba(80,180,255,0.28)';
-    ctx.fillRect(start.x - TILE/2, start.y - TILE/2, TILE, TILE);
-    ctx.fillStyle = 'rgba(255,90,90,0.25)';
-    ctx.fillRect(end.x - TILE/2, end.y - TILE/2, TILE, TILE);
+    const startX = start.x - TILE/2, startY = start.y - TILE/2;
+    const endX = end.x - TILE/2, endY = end.y - TILE/2;
+    ctx.fillStyle = 'rgba(80,180,255,0.22)';
+    ctx.fillRect(startX, startY, TILE, TILE);
+    ctx.fillStyle = 'rgba(255,90,90,0.18)';
+    ctx.fillRect(endX, endY, TILE, TILE);
 
-    // base icon
+    // portal/start marker
     ctx.save();
-    ctx.translate(end.x, end.y);
-    ctx.fillStyle = '#7a2a2a';
-    ctx.fillRect(-16, -10, 32, 24);
-    ctx.fillStyle = '#a03a3a';
-    ctx.fillRect(-18, -14, 10, 10); ctx.fillRect(-5,-14,10,10); ctx.fillRect(8,-14,10,10);
-    ctx.fillStyle = '#ffd86b';
-    ctx.fillRect(-4, 2, 8, 12);
+    ctx.translate(start.x, start.y);
+    ctx.strokeStyle = 'rgba(120,220,255,0.85)';
+    ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.arc(0,0,16,0,Math.PI*2); ctx.stroke();
+    ctx.strokeStyle = 'rgba(180,245,255,0.55)';
+    ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.arc(0,0,10,0,Math.PI*2); ctx.stroke();
+    ctx.fillStyle = 'rgba(120,220,255,0.15)';
+    ctx.beginPath(); ctx.arc(0,0,14,0,Math.PI*2); ctx.fill();
     ctx.restore();
 
-    ctx.fillStyle = '#1f4f6a'; ctx.font = 'bold 13px Trebuchet MS'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-    ctx.fillText('START', start.x, start.y + 1);
+    // base icon (crystal keep)
+    ctx.save();
+    ctx.translate(end.x, end.y);
+    // glow
+    ctx.fillStyle = 'rgba(255,120,120,0.12)';
+    ctx.beginPath(); ctx.arc(0,0,28,0,Math.PI*2); ctx.fill();
+    ctx.fillStyle = '#6f2a2a';
+    roundRect(-18, -12, 36, 28, 5); ctx.fill();
+    ctx.fillStyle = '#8f3a3a';
+    ctx.fillRect(-18, -16, 10, 10); ctx.fillRect(-5,-18,10,12); ctx.fillRect(8,-16,10,10);
+    ctx.fillStyle = '#b44a4a';
+    ctx.fillRect(-16, -10, 32, 4);
+    // door
+    ctx.fillStyle = '#ffd86b';
+    roundRect(-5, 2, 10, 14, 3); ctx.fill();
+    // crystal
+    ctx.fillStyle = '#7fe6ff';
+    ctx.beginPath(); ctx.moveTo(0,-10); ctx.lineTo(5,-2); ctx.lineTo(0,8); ctx.lineTo(-5,-2); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = 'rgba(255,255,255,0.6)';
+    ctx.beginPath(); ctx.moveTo(0,-8); ctx.lineTo(2,-2); ctx.lineTo(0,4); ctx.closePath(); ctx.fill();
+    ctx.restore();
+
+    // labels
+    ctx.fillStyle = '#1f4f6a'; ctx.font = 'bold 12px Trebuchet MS'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText('SPAWN', start.x, start.y + 22);
     ctx.fillStyle = '#7a1f1f';
     ctx.font = 'bold 11px Trebuchet MS';
-    ctx.fillText('BASE', end.x, end.y + 20);
+    ctx.fillText('BASE', end.x, end.y + 24);
+  }
+
+  function drawDecorations() {
+    for (const d of decorations) {
+      if (d.type === 'tree') {
+        ctx.save();
+        ctx.translate(d.x, d.y);
+        ctx.scale(d.s, d.s);
+        ctx.fillStyle = 'rgba(0,0,0,0.12)';
+        ctx.beginPath(); ctx.ellipse(0, 16, 12, 5, 0, 0, Math.PI*2); ctx.fill();
+        ctx.fillStyle = '#7a4f2a';
+        ctx.fillRect(-4, 2, 8, 14);
+        ctx.fillStyle = d.color;
+        ctx.beginPath(); ctx.arc(0, -2, 14, 0, Math.PI*2); ctx.fill();
+        ctx.beginPath(); ctx.arc(-9, 4, 9, 0, Math.PI*2); ctx.fill();
+        ctx.beginPath(); ctx.arc(9, 5, 9, 0, Math.PI*2); ctx.fill();
+        ctx.fillStyle = 'rgba(255,255,255,0.12)';
+        ctx.beginPath(); ctx.arc(-4, -6, 5, 0, Math.PI*2); ctx.fill();
+        ctx.restore();
+      } else if (d.type === 'rock') {
+        ctx.save();
+        ctx.translate(d.x, d.y);
+        ctx.scale(d.s, d.s);
+        ctx.fillStyle = 'rgba(0,0,0,0.12)';
+        ctx.beginPath(); ctx.ellipse(0, 8, 12, 4, 0, 0, Math.PI*2); ctx.fill();
+        ctx.fillStyle = d.color;
+        ctx.beginPath(); ctx.moveTo(-12, 6); ctx.lineTo(-4, -6); ctx.lineTo(6, -8); ctx.lineTo(14, 2); ctx.lineTo(8, 8); ctx.closePath(); ctx.fill();
+        ctx.fillStyle = 'rgba(255,255,255,0.18)';
+        ctx.beginPath(); ctx.moveTo(-4, -4); ctx.lineTo(4, -6); ctx.lineTo(8, 0); ctx.lineTo(0, 1); ctx.closePath(); ctx.fill();
+        ctx.restore();
+      } else if (d.type === 'flower') {
+        ctx.save();
+        ctx.translate(d.x, d.y);
+        ctx.scale(d.s, d.s);
+        ctx.strokeStyle = '#4f8f4a'; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.moveTo(0,6); ctx.lineTo(0,-2); ctx.stroke();
+        ctx.fillStyle = d.color;
+        for (let i=0;i<5;i++){ const a=i*(Math.PI*2/5); ctx.beginPath(); ctx.arc(Math.cos(a)*3, -4+Math.sin(a)*3, 2.2, 0, Math.PI*2); ctx.fill(); }
+        ctx.fillStyle = '#ffd86b';
+        ctx.beginPath(); ctx.arc(0,-4,1.8,0,Math.PI*2); ctx.fill();
+        ctx.restore();
+      } else if (d.type === 'tuft') {
+        ctx.save();
+        ctx.translate(d.x, d.y);
+        ctx.scale(d.s, d.s);
+        ctx.strokeStyle = d.color;
+        ctx.lineWidth = 2;
+        for (let i=-2;i<=2;i++){ ctx.beginPath(); ctx.moveTo(i*3,6); ctx.quadraticCurveTo(i*2,-2, i*4,-8); ctx.stroke(); }
+        ctx.restore();
+      }
+    }
   }
 
   function drawHover() {
@@ -1004,6 +1246,10 @@
       ctx.beginPath(); ctx.ellipse(e.x, e.y + e.radius + 2, e.radius * 0.9, e.radius * 0.45, 0, 0, Math.PI*2); ctx.fill();
 
       // body
+      if (e.type === 'boss') {
+        ctx.fillStyle = 'rgba(255,120,90,0.18)';
+        ctx.beginPath(); ctx.arc(e.x, e.y, e.radius + 6, 0, Math.PI*2); ctx.fill();
+      }
       ctx.fillStyle = e.color;
       ctx.beginPath(); ctx.arc(e.x, e.y, e.radius, 0, Math.PI*2); ctx.fill();
 
@@ -1011,8 +1257,15 @@
       ctx.strokeStyle = 'rgba(0,0,0,0.25)';
       ctx.lineWidth = 2;
       ctx.stroke();
+      // eyes
+      ctx.fillStyle = 'rgba(255,255,255,0.85)';
+      ctx.beginPath(); ctx.arc(e.x - e.radius*0.28, e.y - e.radius*0.15, Math.max(1.5, e.radius*0.16), 0, Math.PI*2); ctx.fill();
+      ctx.beginPath(); ctx.arc(e.x + e.radius*0.28, e.y - e.radius*0.15, Math.max(1.5, e.radius*0.16), 0, Math.PI*2); ctx.fill();
+      ctx.fillStyle = 'rgba(30,30,30,0.7)';
+      ctx.beginPath(); ctx.arc(e.x - e.radius*0.22, e.y - e.radius*0.12, Math.max(0.8, e.radius*0.08), 0, Math.PI*2); ctx.fill();
+      ctx.beginPath(); ctx.arc(e.x + e.radius*0.34, e.y - e.radius*0.12, Math.max(0.8, e.radius*0.08), 0, Math.PI*2); ctx.fill();
       if (e.armor > 0) {
-        ctx.strokeStyle = 'rgba(220,230,255,0.7)';
+        ctx.strokeStyle = 'rgba(220,230,255,0.75)';
         ctx.lineWidth = 2;
         ctx.beginPath(); ctx.arc(e.x, e.y, e.radius - 4, 0, Math.PI*2); ctx.stroke();
       }
@@ -1146,6 +1399,7 @@
   function draw() {
     ctx.clearRect(0, 0, W, H);
     drawGrid();
+    drawDecorations();
     drawHover();
     drawTowers();
     drawEnemies();
@@ -1155,13 +1409,20 @@
 
     // wave label
     ctx.fillStyle = 'rgba(0,0,0,0.25)';
-    roundRect(10, 10, 290, 30, 8); ctx.fill();
+    roundRect(10, 10, 320, 30, 8); ctx.fill();
     ctx.fillStyle = '#f4fbf4';
     ctx.font = 'bold 14px Trebuchet MS';
     ctx.textAlign = 'left';
     ctx.textBaseline = 'middle';
     const label = LEVELS[currentLevel].name + '  |  Wave ' + wave + ' / ' + maxWaves + (!waveInProgress && wave===0 ? ' (prep)' : '');
     ctx.fillText(label, 20, 25);
+
+    // subtle vignette
+    const vg = ctx.createRadialGradient(W*0.5, H*0.45, H*0.2, W*0.5, H*0.5, H*0.85);
+    vg.addColorStop(0, 'rgba(0,0,0,0)');
+    vg.addColorStop(1, 'rgba(0,0,0,0.18)');
+    ctx.fillStyle = vg;
+    ctx.fillRect(0,0,W,H);
   }
 
   function roundRect(x,y,w,h,r) {
@@ -1197,7 +1458,7 @@
         targetBtn.textContent = 'Target: First';
         renderTowerButtons();
         renderInfo();
-        setMsg(def.name + ' selected. Click a grass tile to build ($' + def.cost + ').');
+        setMsg(def.name + ' selected. Double-click a grass tile to build ($' + def.cost + ').');
       });
       towerButtonsEl.appendChild(btn);
     });
@@ -1268,8 +1529,15 @@
   canvas.addEventListener('pointerleave', () => { hoverCell = null; });
 
   canvas.addEventListener('pointerdown', (e) => {
+    if (!gameStarted) { beginGame(); return; }
     ensureAudio();
     const cell = getCellFromEvent(e);
+    const now = performance.now();
+    const cellKey = cell.c + ',' + cell.r;
+    const isDoubleClick = (now - lastPointerClickTime < 350 && lastPointerClickCell === cellKey);
+    lastPointerClickTime = now;
+    lastPointerClickCell = cellKey;
+
     const clickedTower = towers.find(t => t.c === cell.c && t.r === cell.r);
     if (clickedTower) {
       selectedTower = clickedTower;
@@ -1280,7 +1548,12 @@
       return;
     }
     if (selectedBuildType) {
-      placeTower(cell.c, cell.r, selectedBuildType);
+      if (isDoubleClick) {
+        placeTower(cell.c, cell.r, selectedBuildType);
+      } else {
+        hoverCell = cell;
+        setMsg('Double-click that tile to place ' + TOWER_TYPES[selectedBuildType].name + '.');
+      }
     } else {
       selectedTower = null;
       renderInfo();
@@ -1298,6 +1571,7 @@
   });
 
   startWaveBtn.addEventListener('click', () => {
+    if (!gameStarted) { beginGame(); }
     ensureAudio();
     if (gameOver) { startLevel(currentLevel, false); return; }
     if (won) {
@@ -1311,24 +1585,29 @@
     syncHUD();
   });
   pauseBtn.addEventListener('click', () => {
-    if (gameOver || won) return;
+    if (!gameStarted || gameOver || won) return;
     paused = !paused;
     syncHUD();
   });
   mapSelect.addEventListener('change', () => {
     const idx = parseInt(mapSelect.value, 10) || 0;
-    if (idx === currentLevel && !gameOver && !won && wave === 0 && towers.length === 0) return;
+    if (idx === currentLevel && !gameOver && !won && wave === 0 && towers.length === 0) { if (!gameStarted) showStartScreen(); return; }
     if (waveInProgress || towers.length > 0 || wave > 0) {
       if (!confirm('Switch map and restart this level? Current progress will be lost.')) { mapSelect.value = String(currentLevel); return; }
     }
     startLevel(idx, false);
+    if (!gameStarted) showStartScreen();
   });
   restartBtn.addEventListener('click', () => {
     if (waveInProgress || towers.length > 0 || wave > 0) {
       if (!confirm('Restart this level? Current progress will be lost.')) return;
     }
     startLevel(currentLevel, false);
+    if (!gameStarted) showStartScreen();
   });
+
+  playBtn.addEventListener('click', () => { beginGame(); });
+  startMapBtn.addEventListener('click', () => { mapSelect.focus(); setMsg('Choose a map from the dropdown, then press Play.'); });
   upgradeBtn.addEventListener('click', () => { ensureAudio(); upgradeSelected(); });
   sellBtn.addEventListener('click', () => { ensureAudio(); sellSelected(); });
   targetBtn.addEventListener('click', cycleTargetMode);
@@ -1349,13 +1628,14 @@
       // don't trigger when clicking buttons naturally
       if (document.activeElement && document.activeElement.tagName === 'BUTTON') return;
       e.preventDefault();
+      if (!gameStarted) { beginGame(); return; }
       if (gameOver) { startLevel(currentLevel, false); return; }
       if (won) { if (currentLevel < LEVELS.length - 1) { startLevel(currentLevel + 1, true); return; } startLevel(0, false); return; }
       if (!waveInProgress) startWave();
     }
-    if (k === 'p') { if (!gameOver && !won) { paused = !paused; syncHUD(); } }
-    if (k === 'u') upgradeSelected();
-    if (k === 's' && !e.ctrlKey && !e.metaKey) sellSelected();
+    if (k === 'p') { if (gameStarted && !gameOver && !won) { paused = !paused; syncHUD(); } }
+    if (k === 'u') { if (gameStarted) upgradeSelected(); }
+    if (k === 's' && !e.ctrlKey && !e.metaKey) { if (gameStarted) sellSelected(); }
     if (k === 'escape') { selectedBuildType = null; selectedTower = null; renderTowerButtons(); renderInfo(); setMsg('Selection cleared.'); }
     if (k === 't') cycleTargetMode();
     if (k === '1') { selectBuildByIndex(0); }
@@ -1376,7 +1656,7 @@
     selectedTower = null;
     renderTowerButtons();
     renderInfo();
-    setMsg(def.name + ' selected.');
+    setMsg(def.name + ' selected. Double-click a grass tile to build ($' + def.cost + ').');
   }
 
   // ---------- Loop ----------
@@ -1392,6 +1672,7 @@
 
   loadBest();
   startLevel(0, false);
+  showStartScreen();
   requestAnimationFrame(gameLoop);
 })();
 </script>

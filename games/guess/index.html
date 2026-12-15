@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Guess the Number</title>
+  <style>
+    * { box-sizing: border-box; }
+    body { margin:0; min-height:100vh; display:grid; place-items:center; padding:20px; background: radial-gradient(900px 600px at 50% 0%, #2f5a63 0%, #121c22 75%); color:#eef8fb; font-family:"Trebuchet MS","Segoe UI",system-ui,sans-serif; }
+    .wrap { width:min(94vw, 560px); }
+    .back { color:#bfe0e6; text-decoration:none; font-size:14px; display:inline-block; margin-bottom:8px; }
+    .back:hover { text-decoration:underline; }
+    h1 { margin:0; font-size:38px; }
+    .sub { margin:8px 0 16px; color:#cfe8ee; }
+    .panel { background:rgba(255,255,255,0.06); border:1px solid rgba(255,255,255,0.1); border-radius:16px; padding:20px; text-align:center; }
+    .big { font-size:22px; font-weight:800; margin: 8px 0 14px; min-height: 32px; }
+    .range { color:#cfe8ee; margin-bottom:14px; }
+    input[type="number"] { width: 160px; font: inherit; font-size: 22px; padding: 10px 12px; border-radius: 10px; border: 1px solid rgba(255,255,255,0.2); background: rgba(0,0,0,0.2); color:#fff; text-align:center; }
+    .row { display:flex; gap:10px; justify-content:center; flex-wrap:wrap; margin-top:14px; }
+    button { font:inherit; color:#eef8fb; background:rgba(255,255,255,0.1); border:1px solid rgba(255,255,255,0.16); padding:10px 14px; border-radius:10px; cursor:pointer; }
+    button:hover { background:rgba(255,255,255,0.16); }
+    button.primary { background: rgba(120,220,210,0.18); border-color: rgba(120,220,210,0.35); }
+    .stats { display:flex; gap:10px; justify-content:center; flex-wrap:wrap; margin-top:16px; }
+    .pill { background:rgba(0,0,0,0.22); border-radius:10px; padding:10px 12px; min-width:100px; color:#cfe8ee; font-size:13px; }
+    .pill b { display:block; color:#fff; font-size:24px; margin-top:2px; }
+    .history { margin-top:14px; color:#c7dfe5; font-size:14px; min-height:20px; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <a class="back" href="../../">&larr; Back</a>
+    <h1>Guess the Number</h1>
+    <p class="sub">I'm thinking of a number. Can you find it?</p>
+    <div class="panel">
+      <div class="range">Pick a number between <b>1</b> and <b>100</b></div>
+      <div class="big" id="msg">Make a guess!</div>
+      <input id="guessInput" type="number" min="1" max="100" placeholder="1-100">
+      <div class="row">
+        <button class="primary" id="guessBtn" type="button">Guess</button>
+        <button id="newBtn" type="button">New Game</button>
+      </div>
+      <div class="stats">
+        <div class="pill">Guesses<b id="guesses">0</b></div>
+        <div class="pill">Best<b id="best">-</b></div>
+      </div>
+      <div class="history" id="history"></div>
+    </div>
+  </div>
+<script>
+(() => {
+  'use strict';
+  const msg = document.getElementById('msg');
+  const input = document.getElementById('guessInput');
+  const guessesEl = document.getElementById('guesses');
+  const bestEl = document.getElementById('best');
+  const historyEl = document.getElementById('history');
+  const BEST_KEY = 'mini-arcade-guess-best';
+  let secret, guesses, done, history, best;
+  try { const v = parseInt(localStorage.getItem(BEST_KEY),10); best = v || null; } catch(_) { best = null; }
+
+  function newGame() {
+    secret = Math.floor(Math.random()*100) + 1;
+    guesses = 0; done = false; history = [];
+    msg.textContent = 'Make a guess!';
+    msg.style.color = '';
+    input.value = '';
+    guessesEl.textContent = '0';
+    historyEl.textContent = '';
+    input.focus();
+  }
+
+  function renderBest(){ bestEl.textContent = best ? String(best) : '-'; }
+
+  function guess() {
+    if (done) { newGame(); return; }
+    const v = parseInt(input.value, 10);
+    if (!Number.isFinite(v) || v < 1 || v > 100) { msg.textContent = 'Enter a number from 1 to 100.'; msg.style.color = '#ffd2a1'; return; }
+    guesses++;
+    guessesEl.textContent = String(guesses);
+    history.push(v);
+    historyEl.textContent = 'Your guesses: ' + history.join(', ');
+    if (v === secret) {
+      msg.textContent = 'Correct! The number was ' + secret + '.';
+      msg.style.color = '#9be7a8';
+      done = true;
+      if (!best || guesses < best) { best = guesses; try { localStorage.setItem(BEST_KEY, String(best)); } catch(_) {} renderBest(); }
+    } else if (v < secret) {
+      msg.textContent = 'Too low! Try higher.';
+      msg.style.color = '#a9ddff';
+    } else {
+      msg.textContent = 'Too high! Try lower.';
+      msg.style.color = '#ffcf9f';
+    }
+    input.select();
+  }
+
+  document.getElementById('guessBtn').addEventListener('click', guess);
+  document.getElementById('newBtn').addEventListener('click', newGame);
+  input.addEventListener('keydown', (e) => { if (e.key === 'Enter') guess(); });
+  renderBest();
+  newGame();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Reaction Time</title>
+  <style>
+    * { box-sizing: border-box; }
+    body { margin:0; min-height:100vh; display:grid; place-items:center; padding:20px; background: radial-gradient(900px 600px at 50% 0%, #3a4a6a 0%, #141a24 75%); color:#eef4fb; font-family:"Trebuchet MS","Segoe UI",system-ui,sans-serif; }
+    .wrap { width:min(94vw, 640px); }
+    .back { color:#bfd0e6; text-decoration:none; font-size:14px; display:inline-block; margin-bottom:8px; }
+    .back:hover { text-decoration:underline; }
+    h1 { margin:0; font-size:38px; }
+    .sub { margin:8px 0 16px; color:#c9d7ea; }
+    .panel { background:rgba(255,255,255,0.06); border:1px solid rgba(255,255,255,0.1); border-radius:16px; padding:16px; }
+    .arena { height:320px; border-radius:14px; display:grid; place-items:center; text-align:center; padding:24px; cursor:pointer; user-select:none; font-weight:800; font-size:32px; line-height:1.2; transition: background 0.12s ease; }
+    .arena.wait { background:#2a5ea8; }
+    .arena.ready { background:#1f8a4c; }
+    .arena.too-soon { background:#b84a3a; }
+    .arena small { display:block; margin-top:10px; font-size:16px; font-weight:600; opacity:0.95; }
+    .stats { display:flex; gap:10px; flex-wrap:wrap; margin-top:14px; }
+    .pill { background:rgba(0,0,0,0.22); border-radius:10px; padding:10px 12px; min-width:110px; color:#cfe0f2; font-size:13px; }
+    .pill b { display:block; color:#fff; font-size:24px; margin-top:2px; }
+    .row { margin-top:12px; display:flex; gap:8px; flex-wrap:wrap; align-items:center; }
+    button { font:inherit; color:#eef4fb; background:rgba(255,255,255,0.1); border:1px solid rgba(255,255,255,0.16); padding:10px 14px; border-radius:10px; cursor:pointer; }
+    button:hover { background:rgba(255,255,255,0.16); }
+    .hint { color:#bfd0e6; font-size:13px; margin-left:auto; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <a class="back" href="../../">&larr; Back</a>
+    <h1>Reaction Time</h1>
+    <p class="sub">Wait for green, then click as fast as you can.</p>
+    <div class="panel">
+      <div class="arena wait" id="arena" tabindex="0" role="button" aria-label="Reaction test area">
+        Click to start
+        <small>When it turns green, click!</small>
+      </div>
+      <div class="stats">
+        <div class="pill">Last<b id="last">-</b></div>
+        <div class="pill">Best<b id="best">-</b></div>
+        <div class="pill">Average (5)<b id="avg">-</b></div>
+        <div class="pill">Tries<b id="tries">0</b></div>
+      </div>
+      <div class="row">
+        <button id="resetBtn" type="button">Reset</button>
+        <div class="hint">Tip: space/click works.</div>
+      </div>
+    </div>
+  </div>
+<script>
+(() => {
+  'use strict';
+  const arena = document.getElementById('arena');
+  const lastEl = document.getElementById('last');
+  const bestEl = document.getElementById('best');
+  const avgEl = document.getElementById('avg');
+  const triesEl = document.getElementById('tries');
+  const resetBtn = document.getElementById('resetBtn');
+  const BEST_KEY = 'mini-arcade-reaction-best';
+  let state = 'idle'; // idle | waiting | ready | result | tooSoon
+  let timer = null;
+  let readyAt = 0;
+  let best = null;
+  let recent = [];
+  let tries = 0;
+
+  try { const v = parseInt(localStorage.getItem(BEST_KEY), 10); if (v) best = v; } catch (_) {}
+
+  function render() {
+    lastEl.textContent = recent.length ? recent[recent.length - 1] + ' ms' : '-';
+    bestEl.textContent = best ? best + ' ms' : '-';
+    const last5 = recent.slice(-5);
+    avgEl.textContent = last5.length ? Math.round(last5.reduce((a,b)=>a+b,0)/last5.length) + ' ms' : '-';
+    triesEl.textContent = String(tries);
+  }
+
+  function setArena(cls, text, sub) {
+    arena.className = 'arena ' + cls;
+    arena.innerHTML = text + (sub ? '<small>' + sub + '</small>' : '');
+  }
+
+  function clearTimer() { if (timer) { clearTimeout(timer); timer = null; } }
+
+  function startWaiting() {
+    clearTimer();
+    state = 'waiting';
+    setArena('wait', 'Wait for green...', 'Too early clicks don\'t count.');
+    const delay = 1200 + Math.random() * 2800;
+    timer = setTimeout(() => {
+      state = 'ready';
+      readyAt = performance.now();
+      setArena('ready', 'CLICK!', 'Now!');
+    }, delay);
+  }
+
+  function handleAction() {
+    if (state === 'idle' || state === 'result' || state === 'tooSoon') {
+      startWaiting();
+      return;
+    }
+    if (state === 'waiting') {
+      clearTimer();
+      state = 'tooSoon';
+      setArena('too-soon', 'Too soon!', 'Click to try again.');
+      return;
+    }
+    if (state === 'ready') {
+      const ms = Math.max(1, Math.round(performance.now() - readyAt));
+      tries++;
+      recent.push(ms);
+      if (!best || ms < best) {
+        best = ms;
+        try { localStorage.setItem(BEST_KEY, String(best)); } catch (_) {}
+      }
+      state = 'result';
+      setArena('wait', ms + ' ms', 'Click to go again.');
+      render();
+    }
+  }
+
+  arena.addEventListener('pointerdown', (e) => { e.preventDefault(); handleAction(); });
+  arena.addEventListener('keydown', (e) => {
+    if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); handleAction(); }
+  });
+  window.addEventListener('keydown', (e) => {
+    if ((e.key === ' ' || e.key === 'Enter') && document.activeElement !== resetBtn) {
+      // allow global start/click convenience
+      if (document.activeElement === arena || state !== 'idle') { e.preventDefault(); handleAction(); }
+    }
+  });
+  resetBtn.addEventListener('click', () => {
+    clearTimer();
+    state = 'idle';
+    recent = [];
+    tries = 0;
+    setArena('wait', 'Click to start', 'When it turns green, click!');
+    render();
+  });
+
+  render();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Rock Paper Scissors</title>
+  <style>
+    * { box-sizing: border-box; }
+    body { margin:0; min-height:100vh; display:grid; place-items:center; padding:20px; background: radial-gradient(900px 600px at 50% 0%, #4a3a6a 0%, #171424 75%); color:#f3f1fb; font-family:"Trebuchet MS","Segoe UI",system-ui,sans-serif; }
+    .wrap { width:min(94vw, 640px); }
+    .back { color:#d2cbe8; text-decoration:none; font-size:14px; display:inline-block; margin-bottom:8px; }
+    .back:hover { text-decoration:underline; }
+    h1 { margin:0; font-size:38px; }
+    .sub { margin:8px 0 16px; color:#d8d2eb; }
+    .panel { background:rgba(255,255,255,0.06); border:1px solid rgba(255,255,255,0.1); border-radius:16px; padding:18px; }
+    .arena { display:grid; grid-template-columns:1fr auto 1fr; gap:10px; align-items:center; text-align:center; margin-bottom:16px; }
+    .pick { background:rgba(0,0,0,0.2); border-radius:14px; padding:16px; min-height:120px; display:grid; place-items:center; }
+    .pick .label { font-size:12px; color:#d2cbe8; text-transform:uppercase; letter-spacing:0.08em; margin-bottom:6px; }
+    .pick .icon { font-size:52px; line-height:1; }
+    .pick .name { margin-top:6px; font-weight:700; }
+    .vs { color:#e8d7ff; font-weight:800; font-size:20px; }
+    .result { text-align:center; font-size:24px; font-weight:800; min-height:32px; margin: 6px 0 14px; }
+    .choices { display:flex; gap:10px; justify-content:center; flex-wrap:wrap; }
+    .choice { font:inherit; color:#f3f1fb; background:rgba(255,255,255,0.1); border:1px solid rgba(255,255,255,0.16); padding:12px 16px; border-radius:12px; cursor:pointer; min-width:120px; font-size:16px; }
+    .choice:hover { background:rgba(255,255,255,0.16); }
+    .choice span { display:block; font-size:28px; margin-bottom:4px; }
+    .stats { display:flex; gap:10px; justify-content:center; flex-wrap:wrap; margin-top:16px; }
+    .pill { background:rgba(0,0,0,0.22); border-radius:10px; padding:10px 12px; min-width:90px; color:#d2cbe8; font-size:13px; text-align:center; }
+    .pill b { display:block; color:#fff; font-size:24px; margin-top:2px; }
+    .row { margin-top:14px; display:flex; justify-content:center; }
+    .smallbtn { font:inherit; color:#f3f1fb; background:transparent; border:1px solid rgba(255,255,255,0.16); padding:8px 12px; border-radius:10px; cursor:pointer; }
+    @media (max-width:560px){ .arena{grid-template-columns:1fr; } .vs{display:none;} }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <a class="back" href="../../">&larr; Back</a>
+    <h1>Rock Paper Scissors</h1>
+    <p class="sub">Pick your move and beat the computer.</p>
+    <div class="panel">
+      <div class="arena">
+        <div class="pick">
+          <div><div class="label">You</div><div class="icon" id="youIcon">❔</div><div class="name" id="youName">Choose</div></div>
+        </div>
+        <div class="vs">VS</div>
+        <div class="pick">
+          <div><div class="label">CPU</div><div class="icon" id="cpuIcon">❔</div><div class="name" id="cpuName">Waiting</div></div>
+        </div>
+      </div>
+      <div class="result" id="result">Make your move!</div>
+      <div class="choices">
+        <button class="choice" data-move="rock" type="button"><span>🪨</span>Rock</button>
+        <button class="choice" data-move="paper" type="button"><span>📄</span>Paper</button>
+        <button class="choice" data-move="scissors" type="button"><span>✂️</span>Scissors</button>
+      </div>
+      <div class="stats">
+        <div class="pill">Wins<b id="wins">0</b></div>
+        <div class="pill">Losses<b id="losses">0</b></div>
+        <div class="pill">Ties<b id="ties">0</b></div>
+      </div>
+      <div class="row"><button class="smallbtn" id="resetBtn" type="button">Reset score</button></div>
+    </div>
+  </div>
+<script>
+(() => {
+  'use strict';
+  const MOVES = {
+    rock: { name: 'Rock', icon: '🪨', beats: 'scissors' },
+    paper: { name: 'Paper', icon: '📄', beats: 'rock' },
+    scissors: { name: 'Scissors', icon: '✂️', beats: 'paper' }
+  };
+  const keys = Object.keys(MOVES);
+  const youIcon = document.getElementById('youIcon');
+  const youName = document.getElementById('youName');
+  const cpuIcon = document.getElementById('cpuIcon');
+  const cpuName = document.getElementById('cpuName');
+  const resultEl = document.getElementById('result');
+  const winsEl = document.getElementById('wins');
+  const lossesEl = document.getElementById('losses');
+  const tiesEl = document.getElementById('ties');
+  let wins=0, losses=0, ties=0;
+
+  function renderScore(){ winsEl.textContent=wins; lossesEl.textContent=losses; tiesEl.textContent=ties; }
+  function play(move) {
+    const cpu = keys[Math.floor(Math.random()*keys.length)];
+    youIcon.textContent = MOVES[move].icon; youName.textContent = MOVES[move].name;
+    cpuIcon.textContent = MOVES[cpu].icon; cpuName.textContent = MOVES[cpu].name;
+    if (move === cpu) { ties++; resultEl.textContent = "It's a tie!"; resultEl.style.color = '#f2e7a0'; }
+    else if (MOVES[move].beats === cpu) { wins++; resultEl.textContent = 'You win!'; resultEl.style.color = '#9be7a8'; }
+    else { losses++; resultEl.textContent = 'You lose!'; resultEl.style.color = '#ffb0a8'; }
+    renderScore();
+  }
+
+  document.querySelectorAll('.choice').forEach(btn => btn.addEventListener('click', () => play(btn.dataset.move)));
+  document.getElementById('resetBtn').addEventListener('click', () => { wins=losses=ties=0; resultEl.textContent='Make your move!'; resultEl.style.color=''; youIcon.textContent=cpuIcon.textContent='❔'; youName.textContent='Choose'; cpuName.textContent='Waiting'; renderScore(); });
+  window.addEventListener('keydown', (e) => {
+    const k = e.key.toLowerCase();
+    if (k === 'r') play('rock'); if (k === 'p') play('paper'); if (k === 's') play('scissors');
+  });
+})();
+</script>
+</body>
+</html>

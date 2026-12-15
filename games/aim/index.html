@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Aim Trainer</title>
+  <style>
+    * { box-sizing: border-box; }
+    body { margin:0; min-height:100vh; display:grid; place-items:center; padding:20px; background: radial-gradient(900px 600px at 50% 0%, #6a3a3a 0%, #221414 75%); color:#fbf1f1; font-family:"Trebuchet MS","Segoe UI",system-ui,sans-serif; user-select:none; }
+    .wrap { width:min(94vw, 760px); }
+    .back { color:#e8cdcd; text-decoration:none; font-size:14px; display:inline-block; margin-bottom:8px; }
+    .back:hover { text-decoration:underline; }
+    h1 { margin:0; font-size:38px; }
+    .sub { margin:8px 0 16px; color:#ecd7d7; }
+    .panel { background:rgba(255,255,255,0.06); border:1px solid rgba(255,255,255,0.1); border-radius:16px; padding:16px; }
+    .arena { position:relative; width:100%; height:420px; border-radius:14px; background: radial-gradient(circle at 50% 40%, #2a3a3a, #162020); overflow:hidden; cursor:crosshair; border:1px solid rgba(255,255,255,0.08); }
+    .target { position:absolute; width:64px; height:64px; border-radius:50%; transform:translate(-50%,-50%); background: radial-gradient(circle at 35% 35%, #ffb3a8, #e85a4a 60%, #b83a2e 100%); box-shadow: 0 0 0 6px rgba(255,255,255,0.08), 0 8px 18px rgba(0,0,0,0.25); border:3px solid rgba(255,255,255,0.25); }
+    .target::before, .target::after { content:""; position:absolute; left:50%; top:50%; background:rgba(255,255,255,0.85); transform:translate(-50%,-50%); border-radius:2px; }
+    .target::before { width:22px; height:4px; }
+    .target::after { width:4px; height:22px; }
+    .overlay { position:absolute; inset:0; display:grid; place-items:center; background:rgba(0,0,0,0.35); text-align:center; padding:20px; }
+    .overlay.hidden { display:none; }
+    .overlay h2 { margin:0 0 8px; font-size:34px; }
+    .overlay p { margin:0 0 14px; color:#ecd7d7; }
+    .overlay button { font:inherit; font-weight:800; color:#2a1414; background:#ffbf8a; border:0; padding:12px 20px; border-radius:10px; cursor:pointer; }
+    .stats { display:flex; gap:10px; flex-wrap:wrap; margin-top:14px; }
+    .pill { background:rgba(0,0,0,0.22); border-radius:10px; padding:10px 12px; min-width:100px; color:#ecd7d7; font-size:13px; }
+    .pill b { display:block; color:#fff; font-size:24px; margin-top:2px; }
+    .hint { margin-top:10px; color:#d8c6c6; font-size:13px; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <a class="back" href="../../">&larr; Back</a>
+    <h1>Aim Trainer</h1>
+    <p class="sub">Click the targets as fast as you can before time runs out.</p>
+    <div class="panel">
+      <div class="arena" id="arena">
+        <div class="overlay" id="overlay">
+          <div>
+            <h2 id="overlayTitle">Aim Trainer</h2>
+            <p id="overlayText">Hit as many targets as possible in 30 seconds.</p>
+            <button id="startBtn" type="button">Start</button>
+          </div>
+        </div>
+      </div>
+      <div class="stats">
+        <div class="pill">Time<b id="time">30</b></div>
+        <div class="pill">Score<b id="score">0</b></div>
+        <div class="pill">Accuracy<b id="acc">100%</b></div>
+        <div class="pill">Best<b id="best">0</b></div>
+      </div>
+      <div class="hint">Misses lower your accuracy. Targets shrink slightly as you score more.</div>
+    </div>
+  </div>
+<script>
+(() => {
+  'use strict';
+  const arena = document.getElementById('arena');
+  const overlay = document.getElementById('overlay');
+  const overlayTitle = document.getElementById('overlayTitle');
+  const overlayText = document.getElementById('overlayText');
+  const startBtn = document.getElementById('startBtn');
+  const timeEl = document.getElementById('time');
+  const scoreEl = document.getElementById('score');
+  const accEl = document.getElementById('acc');
+  const bestEl = document.getElementById('best');
+  const BEST_KEY = 'mini-arcade-aim-best';
+  let score=0, timeLeft=30, hits=0, clicks=0, timer=null, running=false, target=null, best=0;
+  try { best = parseInt(localStorage.getItem(BEST_KEY),10) || 0; } catch(_) {}
+  bestEl.textContent = String(best);
+
+  function placeTarget() {
+    if (target) target.remove();
+    const size = Math.max(36, 64 - Math.floor(score / 3) * 2);
+    const rect = arena.getBoundingClientRect();
+    const pad = size/2 + 10;
+    const x = pad + Math.random() * Math.max(20, rect.width - pad*2);
+    const y = pad + Math.random() * Math.max(20, rect.height - pad*2);
+    target = document.createElement('button');
+    target.type = 'button';
+    target.className = 'target';
+    target.style.width = size + 'px';
+    target.style.height = size + 'px';
+    target.style.left = x + 'px';
+    target.style.top = y + 'px';
+    target.setAttribute('aria-label','Target');
+    target.addEventListener('pointerdown', (e) => {
+      e.stopPropagation();
+      if (!running) return;
+      hits++; clicks++; score++;
+      scoreEl.textContent = String(score);
+      updateAcc();
+      placeTarget();
+    });
+    arena.appendChild(target);
+  }
+
+  function updateAcc() {
+    const acc = clicks === 0 ? 100 : Math.round((hits / clicks) * 100);
+    accEl.textContent = acc + '%';
+  }
+
+  function endGame() {
+    running = false;
+    clearInterval(timer); timer = null;
+    if (target) { target.remove(); target = null; }
+    overlay.classList.remove('hidden');
+    overlayTitle.textContent = 'Time\'s up!';
+    const acc = clicks === 0 ? 100 : Math.round((hits/clicks)*100);
+    overlayText.textContent = 'Score: ' + score + ' · Accuracy: ' + acc + '%';
+    startBtn.textContent = 'Play Again';
+    if (score > best) { best = score; try { localStorage.setItem(BEST_KEY,String(best)); } catch(_) {} bestEl.textContent = String(best); }
+  }
+
+  function start() {
+    score=0; timeLeft=30; hits=0; clicks=0; running=true;
+    scoreEl.textContent='0'; timeEl.textContent='30'; accEl.textContent='100%';
+    overlay.classList.add('hidden');
+    placeTarget();
+    timer = setInterval(() => {
+      timeLeft--; timeEl.textContent = String(timeLeft);
+      if (timeLeft <= 0) endGame();
+    }, 1000);
+  }
+
+  arena.addEventListener('pointerdown', (e) => {
+    if (!running) return;
+    if (e.target === arena) { clicks++; updateAcc(); }
+  });
+  startBtn.addEventListener('click', (e) => { e.stopPropagation(); start(); });
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Quick Math</title>
+  <style>
+    * { box-sizing: border-box; }
+    body { margin:0; min-height:100vh; display:grid; place-items:center; padding:20px; background: radial-gradient(900px 600px at 50% 0%, #2f6a5a 0%, #122220 75%); color:#eefbf7; font-family:"Trebuchet MS","Segoe UI",system-ui,sans-serif; }
+    .wrap { width:min(94vw, 560px); }
+    .back { color:#bfe6da; text-decoration:none; font-size:14px; display:inline-block; margin-bottom:8px; }
+    .back:hover { text-decoration:underline; }
+    h1 { margin:0; font-size:38px; }
+    .sub { margin:8px 0 16px; color:#cfece3; }
+    .panel { background:rgba(255,255,255,0.06); border:1px solid rgba(255,255,255,0.1); border-radius:16px; padding:22px; text-align:center; }
+    .problem { font-size: clamp(38px, 9vw, 64px); font-weight:800; margin: 10px 0 16px; }
+    input { width:min(100%, 220px); font:inherit; font-size:28px; padding:12px 14px; border-radius:10px; border:1px solid rgba(255,255,255,0.2); background:rgba(0,0,0,0.2); color:#fff; text-align:center; }
+    .row { display:flex; gap:10px; justify-content:center; flex-wrap:wrap; margin-top:14px; }
+    button { font:inherit; color:#eefbf7; background:rgba(255,255,255,0.1); border:1px solid rgba(255,255,255,0.16); padding:10px 14px; border-radius:10px; cursor:pointer; }
+    button:hover { background:rgba(255,255,255,0.16); }
+    button.primary { background:rgba(120,230,190,0.18); border-color:rgba(120,230,190,0.35); }
+    .status { min-height:28px; font-size:20px; font-weight:700; margin-top:14px; }
+    .stats { display:flex; gap:10px; justify-content:center; flex-wrap:wrap; margin-top:16px; }
+    .pill { background:rgba(0,0,0,0.22); border-radius:10px; padding:10px 12px; min-width:100px; color:#cfece3; font-size:13px; }
+    .pill b { display:block; color:#fff; font-size:24px; margin-top:2px; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <a class="back" href="../../">&larr; Back</a>
+    <h1>Quick Math</h1>
+    <p class="sub">Solve as many problems as you can in 60 seconds.</p>
+    <div class="panel">
+      <div class="problem" id="problem">Ready?</div>
+      <input id="answer" type="number" placeholder="Answer" disabled>
+      <div class="row">
+        <button class="primary" id="startBtn" type="button">Start</button>
+        <button id="submitBtn" type="button" disabled>Submit</button>
+      </div>
+      <div class="status" id="status">Press Start to begin.</div>
+      <div class="stats">
+        <div class="pill">Time<b id="time">60</b></div>
+        <div class="pill">Score<b id="score">0</b></div>
+        <div class="pill">Best<b id="best">0</b></div>
+      </div>
+    </div>
+  </div>
+<script>
+(() => {
+  'use strict';
+  const problemEl = document.getElementById('problem');
+  const answerEl = document.getElementById('answer');
+  const statusEl = document.getElementById('status');
+  const timeEl = document.getElementById('time');
+  const scoreEl = document.getElementById('score');
+  const bestEl = document.getElementById('best');
+  const startBtn = document.getElementById('startBtn');
+  const submitBtn = document.getElementById('submitBtn');
+  const BEST_KEY = 'mini-arcade-quickmath-best';
+  let score=0, timeLeft=60, timer=null, current=0, running=false, best=0;
+  try { best = parseInt(localStorage.getItem(BEST_KEY),10) || 0; } catch(_) {}
+  bestEl.textContent = String(best);
+
+  function newProblem() {
+    const ops = ['+','-','×'];
+    const op = ops[Math.floor(Math.random()*ops.length)];
+    let a = Math.floor(Math.random()*12)+1;
+    let b = Math.floor(Math.random()*12)+1;
+    if (op === '+') { a = Math.floor(Math.random()*50)+1; b = Math.floor(Math.random()*50)+1; current = a+b; }
+    else if (op === '-') { a = Math.floor(Math.random()*50)+1; b = Math.floor(Math.random()*50)+1; if (b>a) [a,b]=[b,a]; current = a-b; }
+    else { a = Math.floor(Math.random()*12)+2; b = Math.floor(Math.random()*12)+2; current = a*b; }
+    problemEl.textContent = a + ' ' + op + ' ' + b;
+    answerEl.value = '';
+    answerEl.focus();
+  }
+
+  function endGame() {
+    running = false;
+    clearInterval(timer); timer=null;
+    answerEl.disabled = true; submitBtn.disabled = true;
+    startBtn.disabled = false;
+    startBtn.textContent = 'Play Again';
+    statusEl.textContent = 'Time! Final score: ' + score + '.';
+    if (score > best) { best = score; try { localStorage.setItem(BEST_KEY, String(best)); } catch(_) {} bestEl.textContent = String(best); }
+  }
+
+  function start() {
+    score = 0; timeLeft = 60; running = true;
+    scoreEl.textContent = '0'; timeEl.textContent = '60';
+    statusEl.textContent = 'Go!';
+    startBtn.disabled = true; answerEl.disabled = false; submitBtn.disabled = false;
+    newProblem();
+    timer = setInterval(() => { timeLeft--; timeEl.textContent = String(timeLeft); if (timeLeft <= 0) endGame(); }, 1000);
+  }
+
+  function submit() {
+    if (!running) return;
+    const val = parseInt(answerEl.value, 10);
+    if (!Number.isFinite(val)) return;
+    if (val === current) { score++; scoreEl.textContent = String(score); statusEl.textContent = 'Correct!'; statusEl.style.color = '#9be7a8'; }
+    else { statusEl.textContent = 'Nope, it was ' + current + '.'; statusEl.style.color = '#ffcfb0'; }
+    newProblem();
+  }
+
+  startBtn.addEventListener('click', start);
+  submitBtn.addEventListener('click', submit);
+  answerEl.addEventListener('keydown', (e) => { if (e.key === 'Enter') submit(); });
+})();
+</script>
+</body>
+</html>

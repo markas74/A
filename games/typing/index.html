@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Typing Speed Test</title>
+  <style>
+    * { box-sizing: border-box; }
+    body { margin:0; min-height:100vh; display:grid; place-items:center; padding:20px; background: radial-gradient(900px 600px at 50% 0%, #3a536a 0%, #141c24 75%); color:#eef5fb; font-family:"Trebuchet MS","Segoe UI",system-ui,sans-serif; }
+    .wrap { width:min(94vw, 820px); }
+    .back { color:#bfd3e6; text-decoration:none; font-size:14px; display:inline-block; margin-bottom:8px; }
+    .back:hover { text-decoration:underline; }
+    h1 { margin:0; font-size:38px; }
+    .sub { margin:8px 0 16px; color:#c9daea; }
+    .panel { background:rgba(255,255,255,0.06); border:1px solid rgba(255,255,255,0.1); border-radius:16px; padding:18px; }
+    .quote { background:rgba(0,0,0,0.22); border-radius:12px; padding:16px; font-size:22px; line-height:1.7; min-height:110px; margin-bottom:14px; }
+    .quote span.correct { color:#8be39f; }
+    .quote span.wrong { color:#ff9f9a; background: rgba(255,100,100,0.12); border-radius:3px; }
+    .quote span.current { text-decoration: underline; text-decoration-color: #ffd86b; text-underline-offset: 4px; }
+    textarea { width:100%; min-height:110px; font:inherit; font-size:18px; line-height:1.6; padding:14px; border-radius:12px; border:1px solid rgba(255,255,255,0.18); background:rgba(0,0,0,0.2); color:#fff; resize:vertical; }
+    textarea:focus { outline:2px solid rgba(127,199,255,0.5); outline-offset:1px; }
+    .stats { display:flex; gap:10px; flex-wrap:wrap; margin-top:14px; }
+    .pill { background:rgba(0,0,0,0.22); border-radius:10px; padding:10px 12px; min-width:110px; color:#cfe0f2; font-size:13px; }
+    .pill b { display:block; color:#fff; font-size:24px; margin-top:2px; }
+    .row { margin-top:14px; display:flex; gap:10px; flex-wrap:wrap; align-items:center; }
+    button { font:inherit; color:#eef5fb; background:rgba(255,255,255,0.1); border:1px solid rgba(255,255,255,0.16); padding:10px 14px; border-radius:10px; cursor:pointer; }
+    button:hover { background:rgba(255,255,255,0.16); }
+    .note { margin-left:auto; color:#bfd3e6; font-size:13px; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <a class="back" href="../../">&larr; Back</a>
+    <h1>Typing Speed Test</h1>
+    <p class="sub">Type the text as accurately and quickly as you can.</p>
+    <div class="panel">
+      <div class="quote" id="quote"></div>
+      <textarea id="input" placeholder="Start typing here..." spellcheck="false" autocomplete="off" autocorrect="off" autocapitalize="off"></textarea>
+      <div class="stats">
+        <div class="pill">Time<b id="time">60s</b></div>
+        <div class="pill">WPM<b id="wpm">0</b></div>
+        <div class="pill">Accuracy<b id="acc">100%</b></div>
+        <div class="pill">Best WPM<b id="best">0</b></div>
+      </div>
+      <div class="row">
+        <button id="newBtn" type="button">New Text</button>
+        <button id="restartBtn" type="button">Restart</button>
+        <div class="note">60-second test. Timer starts on your first keystroke.</div>
+      </div>
+    </div>
+  </div>
+<script>
+(() => {
+  'use strict';
+  const TEXTS = [
+    "The quick brown fox jumps over the lazy dog and keeps running through the forest.",
+    "Practice makes progress. The more you type, the smoother and faster your fingers become.",
+    "A good game is easy to learn but hard to master, and always fun to come back to.",
+    "Small steps every day can lead to big changes over time, so keep going.",
+    "The sun was setting behind the hills, painting the sky with shades of orange and pink.",
+    "Code is like a puzzle where every piece has a place and the picture only appears when it fits.",
+    "Coffee, curiosity, and a little patience can solve more problems than you might expect.",
+    "The library was quiet except for the soft rustle of pages turning in the afternoon light.",
+    "Build simple things first, then make them better one careful improvement at a time.",
+    "Sometimes the best way to learn is to try, make mistakes, and try again with what you learned."
+  ];
+  const quoteEl = document.getElementById('quote');
+  const input = document.getElementById('input');
+  const timeEl = document.getElementById('time');
+  const wpmEl = document.getElementById('wpm');
+  const accEl = document.getElementById('acc');
+  const bestEl = document.getElementById('best');
+  const BEST_KEY = 'mini-arcade-typing-best';
+  let target = '', timer = null, timeLeft = 60, started = false, finished = false, best = 0;
+  try { best = parseInt(localStorage.getItem(BEST_KEY),10) || 0; } catch(_) {}
+
+  function pickText() { let t; do { t = TEXTS[Math.floor(Math.random()*TEXTS.length)]; } while (t === target && TEXTS.length>1); return t; }
+
+  function renderQuote() {
+    const val = input.value;
+    let html = '';
+    for (let i=0;i<target.length;i++) {
+      const ch = target[i];
+      let cls = '';
+      if (i < val.length) cls = val[i] === ch ? 'correct' : 'wrong';
+      else if (i === val.length && !finished) cls = 'current';
+      html += '<span class="'+cls+'">' + (ch === ' ' ? '&nbsp;' : ch.replace(/&/g,'&amp;').replace(/</g,'&lt;')) + '</span>';
+      if (ch === ' ') html += ' ';
+    }
+    quoteEl.innerHTML = html;
+  }
+
+  function calc() {
+    const val = input.value;
+    const elapsed = Math.max(1/60, (60 - timeLeft) / 60); // minutes
+    let correct = 0;
+    for (let i=0;i<val.length && i<target.length;i++) if (val[i] === target[i]) correct++;
+    const typed = val.length;
+    const wpm = Math.round((correct / 5) / elapsed);
+    const acc = typed === 0 ? 100 : Math.round((correct / typed) * 100);
+    wpmEl.textContent = String(Math.max(0, wpm));
+    accEl.textContent = acc + '%';
+    return {wpm: Math.max(0,wpm), acc};
+  }
+
+  function stop() {
+    if (timer) { clearInterval(timer); timer = null; }
+    started = false;
+    finished = true;
+    input.disabled = true;
+    const {wpm} = calc();
+    if (wpm > best) { best = wpm; try { localStorage.setItem(BEST_KEY, String(best)); } catch(_) {} }
+    bestEl.textContent = String(best);
+    renderQuote();
+  }
+
+  function tick() {
+    timeLeft--;
+    timeEl.textContent = timeLeft + 's';
+    calc();
+    if (timeLeft <= 0) { timeLeft = 0; timeEl.textContent = '0s'; stop(); }
+  }
+
+  function start() {
+    if (started || finished) return;
+    started = true;
+    timer = setInterval(tick, 1000);
+  }
+
+  function reset(newText) {
+    if (timer) { clearInterval(timer); timer = null; }
+    target = newText ? pickText() : target;
+    timeLeft = 60; started = false; finished = false;
+    input.disabled = false;
+    input.value = '';
+    timeEl.textContent = '60s';
+    wpmEl.textContent = '0';
+    accEl.textContent = '100%';
+    bestEl.textContent = String(best);
+    renderQuote();
+    input.focus();
+  }
+
+  input.addEventListener('input', () => {
+    if (finished) return;
+    if (!started) start();
+    // if completed text early
+    if (input.value.length >= target.length) {
+      // allow small overtype but stop when fully correct length reached
+      calc();
+      if (input.value === target) { timeLeft = Math.max(0, timeLeft); stop(); return; }
+    }
+    renderQuote();
+    calc();
+  });
+
+  document.getElementById('newBtn').addEventListener('click', () => { target = pickText(); reset(false); });
+  document.getElementById('restartBtn').addEventListener('click', () => reset(false));
+
+  target = pickText();
+  reset(false);
+})();
+</script>
+</body>
+</html>

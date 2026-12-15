@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Word Scramble</title>
+  <style>
+    * { box-sizing: border-box; }
+    body { margin:0; min-height:100vh; display:grid; place-items:center; padding:20px; background: radial-gradient(900px 600px at 50% 0%, #6a3f5a 0%, #22141d 75%); color:#fbf1f7; font-family:"Trebuchet MS","Segoe UI",system-ui,sans-serif; }
+    .wrap { width:min(94vw, 560px); }
+    .back { color:#e8cddd; text-decoration:none; font-size:14px; display:inline-block; margin-bottom:8px; }
+    .back:hover { text-decoration:underline; }
+    h1 { margin:0; font-size:38px; }
+    .sub { margin:8px 0 16px; color:#ecd7e5; }
+    .panel { background:rgba(255,255,255,0.06); border:1px solid rgba(255,255,255,0.1); border-radius:16px; padding:22px; text-align:center; }
+    .scramble { font-size: clamp(34px, 8vw, 56px); font-weight:800; letter-spacing:0.18em; margin: 10px 0 6px; color:#fff; word-break:break-word; }
+    .hint { color:#e8cddd; min-height:22px; margin-bottom:14px; }
+    input { width:min(100%, 320px); font:inherit; font-size:22px; padding:12px 14px; border-radius:10px; border:1px solid rgba(255,255,255,0.2); background:rgba(0,0,0,0.2); color:#fff; text-align:center; text-transform:uppercase; }
+    .row { display:flex; gap:10px; justify-content:center; flex-wrap:wrap; margin-top:14px; }
+    button { font:inherit; color:#fbf1f7; background:rgba(255,255,255,0.1); border:1px solid rgba(255,255,255,0.16); padding:10px 14px; border-radius:10px; cursor:pointer; }
+    button:hover { background:rgba(255,255,255,0.16); }
+    button.primary { background:rgba(255,170,210,0.18); border-color:rgba(255,170,210,0.35); }
+    .status { min-height:28px; font-size:20px; font-weight:700; margin-top:14px; }
+    .stats { display:flex; gap:10px; justify-content:center; flex-wrap:wrap; margin-top:16px; }
+    .pill { background:rgba(0,0,0,0.22); border-radius:10px; padding:10px 12px; min-width:100px; color:#ecd7e5; font-size:13px; }
+    .pill b { display:block; color:#fff; font-size:24px; margin-top:2px; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <a class="back" href="../../">&larr; Back</a>
+    <h1>Word Scramble</h1>
+    <p class="sub">Unscramble the letters to find the word.</p>
+    <div class="panel">
+      <div class="scramble" id="scramble">-----</div>
+      <div class="hint" id="hint"></div>
+      <input id="input" type="text" autocomplete="off" spellcheck="false" placeholder="Your answer">
+      <div class="row">
+        <button class="primary" id="checkBtn" type="button">Check</button>
+        <button id="shuffleBtn" type="button">Shuffle</button>
+        <button id="skipBtn" type="button">Skip</button>
+      </div>
+      <div class="status" id="status"></div>
+      <div class="stats">
+        <div class="pill">Score<b id="score">0</b></div>
+        <div class="pill">Streak<b id="streak">0</b></div>
+      </div>
+    </div>
+  </div>
+<script>
+(() => {
+  'use strict';
+  const WORDS = [
+    {w:'PLANET', h:'Orbits a star'}, {w:'BRIDGE', h:'Helps you cross over'},
+    {w:'CAMERA', h:'Takes pictures'}, {w:'FOREST', h:'Full of trees'},
+    {w:'GUITAR', h:'A musical instrument'}, {w:'MARKET', h:'Place to buy things'},
+    {w:'ORANGE', h:'A fruit and a color'}, {w:'PIRATE', h:'Sails the seas'},
+    {w:'ROCKET', h:'Flies to space'}, {w:'SILVER', h:'A shiny metal'},
+    {w:'TURTLE', h:'Slow shelled animal'}, {w:'WINTER', h:'A cold season'},
+    {w:'YELLOW', h:'A bright color'}, {w:'CASTLE', h:'A royal building'},
+    {w:'MONKEY', h:'A playful animal'}, {w:'BOTTLE', h:'Holds a drink'},
+    {w:'PUZZLE', h:'You solve it'}, {w:'DRAGON', h:'Mythical creature'},
+    {w:'COFFEE', h:'A popular drink'}, {w:'GARDEN', h:'Where plants grow'}
+  ];
+  const scrambleEl = document.getElementById('scramble');
+  const hintEl = document.getElementById('hint');
+  const input = document.getElementById('input');
+  const statusEl = document.getElementById('status');
+  const scoreEl = document.getElementById('score');
+  const streakEl = document.getElementById('streak');
+  let current, scrambled, score=0, streak=0;
+
+  function shuffleWord(word) {
+    let arr = word.split('');
+    for (let tries=0; tries<20; tries++) {
+      for (let i=arr.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [arr[i],arr[j]]=[arr[j],arr[i]]; }
+      if (arr.join('') !== word) break;
+    }
+    return arr.join('');
+  }
+
+  function newWord() {
+    current = WORDS[Math.floor(Math.random()*WORDS.length)];
+    scrambled = shuffleWord(current.w);
+    scrambleEl.textContent = scrambled.split('').join(' ');
+    hintEl.textContent = 'Hint: ' + current.h;
+    statusEl.textContent = '';
+    statusEl.style.color = '';
+    input.value = '';
+    input.focus();
+  }
+
+  function check() {
+    const guess = input.value.trim().toUpperCase();
+    if (!guess) return;
+    if (guess === current.w) {
+      score += 10 + Math.min(streak, 5) * 2;
+      streak++;
+      statusEl.textContent = 'Correct! It was ' + current.w + '.';
+      statusEl.style.color = '#9be7a8';
+      scoreEl.textContent = String(score);
+      streakEl.textContent = String(streak);
+      setTimeout(newWord, 900);
+    } else {
+      streak = 0;
+      streakEl.textContent = '0';
+      statusEl.textContent = 'Not quite. Try again!';
+      statusEl.style.color = '#ffcfb0';
+      input.select();
+    }
+  }
+
+  document.getElementById('checkBtn').addEventListener('click', check);
+  document.getElementById('shuffleBtn').addEventListener('click', () => { scrambled = shuffleWord(current.w); scrambleEl.textContent = scrambled.split('').join(' '); input.focus(); });
+  document.getElementById('skipBtn').addEventListener('click', () => { streak=0; streakEl.textContent='0'; statusEl.textContent = 'It was ' + current.w + '.'; statusEl.style.color='#ffd2a1'; setTimeout(newWord, 900); });
+  input.addEventListener('keydown', (e) => { if (e.key === 'Enter') check(); });
+  newWord();
+})();
+</script>
+</body>
+</html>

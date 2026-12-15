@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Sliding Puzzle</title>
+  <style>
+    * { box-sizing: border-box; }
+    body { margin:0; min-height:100vh; display:grid; place-items:center; padding:20px; background: radial-gradient(900px 600px at 50% 0%, #5a6a3a 0%, #1a2014 75%); color:#f4f8ee; font-family:"Trebuchet MS","Segoe UI",system-ui,sans-serif; user-select:none; }
+    .wrap { width:min(94vw, 520px); text-align:center; }
+    .back { color:#d6e2bf; text-decoration:none; font-size:14px; display:inline-block; margin-bottom:8px; }
+    .back:hover { text-decoration:underline; }
+    h1 { margin:0; font-size:38px; }
+    .sub { margin:8px 0 16px; color:#dce8c8; }
+    .panel { background:rgba(255,255,255,0.06); border:1px solid rgba(255,255,255,0.1); border-radius:16px; padding:18px; }
+    .status { min-height:28px; font-size:20px; font-weight:700; margin-bottom:12px; }
+    .board { display:grid; grid-template-columns: repeat(4, 1fr); gap:8px; width:min(82vw, 340px); margin:0 auto; }
+    .tile { aspect-ratio:1/1; border-radius:10px; border:1px solid rgba(255,255,255,0.14); background:linear-gradient(180deg,#9db86a,#7a9a4e); color:#1a2410; font:inherit; font-size:28px; font-weight:800; cursor:pointer; box-shadow: 0 4px 10px rgba(0,0,0,0.18); }
+    .tile:hover { filter: brightness(1.04); }
+    .tile.empty { background: rgba(0,0,0,0.18); border:1px dashed rgba(255,255,255,0.12); box-shadow:none; cursor:default; }
+    .tile.correct { background: linear-gradient(180deg,#cbe08a,#a9c86a); }
+    .stats { display:flex; gap:10px; justify-content:center; flex-wrap:wrap; margin-top:16px; }
+    .pill { background:rgba(0,0,0,0.22); border-radius:10px; padding:10px 12px; min-width:100px; color:#dce8c8; font-size:13px; }
+    .pill b { display:block; color:#fff; font-size:24px; margin-top:2px; }
+    .row { margin-top:14px; display:flex; gap:8px; justify-content:center; flex-wrap:wrap; }
+    button.ctrl { font:inherit; color:#f4f8ee; background:rgba(255,255,255,0.1); border:1px solid rgba(255,255,255,0.16); padding:10px 14px; border-radius:10px; cursor:pointer; }
+    button.ctrl:hover { background:rgba(255,255,255,0.16); }
+    .hint { margin-top:12px; color:#cddab8; font-size:13px; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <a class="back" href="../../">&larr; Back</a>
+    <h1>Sliding Puzzle</h1>
+    <p class="sub">Slide the tiles to put the numbers in order.</p>
+    <div class="panel">
+      <div class="status" id="status">Arrange tiles 1-15</div>
+      <div class="board" id="board" aria-label="Sliding puzzle board"></div>
+      <div class="stats">
+        <div class="pill">Moves<b id="moves">0</b></div>
+        <div class="pill">Time<b id="time">0:00</b></div>
+        <div class="pill">Best<b id="best">-</b></div>
+      </div>
+      <div class="row">
+        <button class="ctrl" id="shuffleBtn" type="button">Shuffle</button>
+      </div>
+      <div class="hint">Click a tile next to the empty space (or use arrow keys).</div>
+    </div>
+  </div>
+<script>
+(() => {
+  'use strict';
+  const SIZE = 4;
+  const boardEl = document.getElementById('board');
+  const statusEl = document.getElementById('status');
+  const movesEl = document.getElementById('moves');
+  const timeEl = document.getElementById('time');
+  const bestEl = document.getElementById('best');
+  const BEST_KEY = 'mini-arcade-sliding-best';
+  let tiles = [];
+  let moves = 0;
+  let seconds = 0;
+  let timer = null;
+  let won = false;
+  let started = false;
+  let best = null;
+  try { const v = JSON.parse(localStorage.getItem(BEST_KEY)); if (v && typeof v.moves === 'number') best = v; } catch(_) {}
+
+  function solved() {
+    for (let i=0;i<15;i++) if (tiles[i] !== i+1) return false;
+    return tiles[15] === 0;
+  }
+  function formatTime(s){ return Math.floor(s/60) + ':' + String(s%60).padStart(2,'0'); }
+  function renderBest(){ bestEl.textContent = best ? (best.moves + 'm / ' + formatTime(best.seconds)) : '-'; }
+
+  function render() {
+    boardEl.innerHTML = '';
+    tiles.forEach((val, i) => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'tile' + (val === 0 ? ' empty' : '') + (val !== 0 && val === i+1 ? ' correct' : '');
+      btn.textContent = val === 0 ? '' : String(val);
+      btn.disabled = val === 0;
+      btn.addEventListener('click', () => tryMoveIndex(i));
+      boardEl.appendChild(btn);
+    });
+    movesEl.textContent = String(moves);
+    timeEl.textContent = formatTime(seconds);
+    renderBest();
+  }
+
+  function emptyIndex(){ return tiles.indexOf(0); }
+  function canMove(i) {
+    const e = emptyIndex();
+    const r1=Math.floor(i/SIZE), c1=i%SIZE, r2=Math.floor(e/SIZE), c2=e%SIZE;
+    return (Math.abs(r1-r2) + Math.abs(c1-c2)) === 1;
+  }
+
+  function swap(i,j){ const t=tiles[i]; tiles[i]=tiles[j]; tiles[j]=t; }
+
+  function startTimer() {
+    if (started) return;
+    started = true;
+    timer = setInterval(() => { seconds++; timeEl.textContent = formatTime(seconds); }, 1000);
+  }
+  function stopTimer() { if (timer) { clearInterval(timer); timer = null; } started = false; }
+
+  function tryMoveIndex(i) {
+    if (won || !canMove(i)) return;
+    startTimer();
+    swap(i, emptyIndex());
+    moves++;
+    if (solved()) {
+      won = true;
+      stopTimer();
+      statusEl.textContent = 'Solved! Nice work.';
+      statusEl.style.color = '#c8f09a';
+      if (!best || moves < best.moves || (moves === best.moves && seconds < best.seconds)) {
+        best = {moves, seconds};
+        try { localStorage.setItem(BEST_KEY, JSON.stringify(best)); } catch(_) {}
+      }
+    } else {
+      statusEl.textContent = 'Keep going...';
+      statusEl.style.color = '';
+    }
+    render();
+  }
+
+  function moveByDir(dr,dc) {
+    // move tile into empty space from direction (arrow key moves tile)
+    const e = emptyIndex();
+    const er=Math.floor(e/SIZE), ec=e%SIZE;
+    const r = er - dr, c = ec - dc; // tile that slides into empty
+    if (r<0||r>=SIZE||c<0||c>=SIZE) return;
+    tryMoveIndex(r*SIZE+c);
+  }
+
+  function shuffle() {
+    tiles = Array.from({length:15}, (_,i)=>i+1).concat(0);
+    // random legal moves from solved state => always solvable
+    let prev = -1;
+    for (let n=0;n<300;n++) {
+      const e = emptyIndex();
+      const er=Math.floor(e/SIZE), ec=e%SIZE;
+      const opts = [];
+      [[1,0],[-1,0],[0,1],[0,-1]].forEach(([dr,dc])=>{
+        const r=er+dr,c=ec+dc; if(r>=0&&r<SIZE&&c>=0&&c<SIZE){ const idx=r*SIZE+c; if(idx!==prev) opts.push(idx); }
+      });
+      const pick = opts[Math.floor(Math.random()*opts.length)];
+      prev = e;
+      swap(e, pick);
+    }
+    if (solved()) swap(14,13);
+    moves = 0; seconds = 0; won = false; stopTimer();
+    statusEl.textContent = 'Arrange tiles 1-15';
+    statusEl.style.color = '';
+    render();
+  }
+
+  window.addEventListener('keydown', (e) => {
+    const k = e.key;
+    if (['ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(k)) {
+      e.preventDefault();
+      if (k==='ArrowUp') moveByDir(-1,0);
+      if (k==='ArrowDown') moveByDir(1,0);
+      if (k==='ArrowLeft') moveByDir(0,-1);
+      if (k==='ArrowRight') moveByDir(0,1);
+    }
+  });
+  document.getElementById('shuffleBtn').addEventListener('click', shuffle);
+  renderBest();
+  shuffle();
+})();
+</script>
+</body>
+</html>

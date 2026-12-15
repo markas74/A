@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Word Guess</title>
+<style>
+*{box-sizing:border-box} body{margin:0;min-height:100vh;font-family:"Trebuchet MS","Segoe UI",system-ui,sans-serif;color:#eef4fb;background:linear-gradient(180deg,#1a2940,#0f1722);display:grid;place-items:center;padding:18px}
+.wrap{width:min(100%,560px)} .back{color:#cfe0f2;text-decoration:none;font-size:14px;padding:8px 10px;border-radius:10px;background:rgba(255,255,255,.05);display:inline-block;margin-bottom:10px}
+.card{background:rgba(23,37,54,.95);border:1px solid rgba(255,255,255,.08);border-radius:18px;padding:20px}
+h1{margin:0 0 6px;font-size:30px}.sub{margin:0 0 14px;color:#a9b9cb}
+.board{display:grid;gap:8px;justify-content:center;margin:16px 0}
+.row{display:grid;grid-template-columns:repeat(5,52px);gap:8px}
+.cell{width:52px;height:52px;border:2px solid rgba(255,255,255,.15);border-radius:8px;display:grid;place-items:center;font-size:24px;font-weight:900;text-transform:uppercase;background:rgba(255,255,255,.03)}
+.cell.filled{border-color:rgba(255,255,255,.35)}
+.cell.correct{background:#3a9a5c;border-color:#3a9a5c;color:#fff}
+.cell.present{background:#b59a2e;border-color:#b59a2e;color:#fff}
+.cell.absent{background:#3a4657;border-color:#3a4657;color:#d4dbe3}
+.keyboard{display:grid;gap:6px;margin-top:10px}
+.krow{display:flex;gap:6px;justify-content:center}
+.key{min-width:34px;height:46px;padding:0 8px;border:0;border-radius:8px;background:#6b7f96;color:#fff;font:inherit;font-weight:800;cursor:pointer;text-transform:uppercase}
+.key.wide{min-width:56px;font-size:12px}
+.key.correct{background:#3a9a5c}.key.present{background:#b59a2e}.key.absent{background:#3a4657;color:#9aa7b7}
+.msg{min-height:24px;margin:10px 0;color:#a9b9cb;text-align:center;font-weight:700}
+.row-actions{display:flex;justify-content:center;margin-top:10px}
+.primary{padding:10px 16px;border:0;border-radius:10px;background:#7cc7ff;color:#082033;font:inherit;font-weight:800;cursor:pointer}
+@media(max-width:420px){.row{grid-template-columns:repeat(5,44px)}.cell{width:44px;height:44px;font-size:20px}.key{min-width:28px;height:44px;padding:0 5px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="../../">← Arcade</a>
+  <div class="card">
+    <h1>Word Guess</h1>
+    <p class="sub">Guess the 5-letter word in 6 tries. Green = right spot, yellow = wrong spot.</p>
+    <div class="board" id="board"></div>
+    <p class="msg" id="msg"></p>
+    <div class="keyboard" id="kb"></div>
+    <div class="row-actions"><button class="primary" id="new">New Word</button></div>
+  </div>
+</div>
+<script>
+(() => {
+  const WORDS = ["apple","beach","brain","bread","brush","chair","chest","chord","click","clock","cloud","dance","diary","drink","drive","earth","feast","field","flame","fruit","ghost","giant","glass","grape","green","happy","heart","house","juice","light","lemon","magic","money","mouse","music","night","ocean","party","phone","piano","pilot","plane","plant","plate","power","pride","queen","quick","radio","rainy","river","robot","round","scale","shark","sheep","shine","shirt","skate","sleep","smile","snake","sound","space","spoon","storm","story","sugar","table","tiger","toast","train","truck","voice","water","watch","whale","windy","world","write","youth","zebra","crane","slate","trace","adore","audio","stare","raise","arise","candy","swing","proud","flock","grind","stone","blaze","clear","frost","swept","brisk","mango","pearl","vivid","jolly","fancy","glove","spark"];
+  const ANSWERS = WORDS; // simple built-in list
+  const boardEl=document.getElementById('board'), kbEl=document.getElementById('kb'), msg=document.getElementById('msg');
+  let answer='', grid, row, col, done, keyState;
+  function pick(){ answer = ANSWERS[Math.floor(Math.random()*ANSWERS.length)].toLowerCase(); }
+  function build(){
+    boardEl.innerHTML=''; grid=[];
+    for(let r=0;r<6;r++){ const rowEl=document.createElement('div'); rowEl.className='row'; const cells=[];
+      for(let c=0;c<5;c++){ const cell=document.createElement('div'); cell.className='cell'; rowEl.appendChild(cell); cells.push(cell); }
+      boardEl.appendChild(rowEl); grid.push(cells);
+    }
+    kbEl.innerHTML='';
+    const rows=["qwertyuiop","asdfghjkl","zxcvbnm"];
+    rows.forEach((r,i)=>{
+      const rowEl=document.createElement('div'); rowEl.className='krow';
+      if(i===2) rowEl.appendChild(makeKey('Enter','wide'));
+      for(const ch of r) rowEl.appendChild(makeKey(ch));
+      if(i===2) rowEl.appendChild(makeKey('Back','wide'));
+      kbEl.appendChild(rowEl);
+    });
+  }
+  function makeKey(label, cls){
+    const b=document.createElement('button'); b.className='key'+(cls?' '+cls:''); b.textContent=label; b.dataset.key=label.toLowerCase();
+    b.onclick=()=>handle(label.toLowerCase()); return b;
+  }
+  function reset(){ pick(); grid=[]; row=0; col=0; done=false; keyState={}; build(); msg.textContent='Type a 5-letter word.'; msg.style.color='#a9b9cb'; }
+  function setKey(k, state){
+    const rank={correct:3,present:2,absent:1}; if(!keyState[k] || rank[state]>(rank[keyState[k]]||0)) keyState[k]=state;
+    const btn=kbEl.querySelector(`[data-key="${CSS.escape(k)}"]`); if(btn){ btn.classList.remove('correct','present','absent'); btn.classList.add(keyState[k]); }
+  }
+  function handle(k){
+    if(done) return;
+    if(k==='back' || k==='backspace'){ if(col>0){ col--; grid[row][col].textContent=''; grid[row][col].classList.remove('filled'); } return; }
+    if(k==='enter'){ submit(); return; }
+    if(/^[a-z]$/.test(k) && col<5){ grid[row][col].textContent=k; grid[row][col].classList.add('filled'); col++; }
+  }
+  function submit(){
+    if(col<5){ msg.textContent='Not enough letters.'; return; }
+    const guess = grid[row].map(c=>c.textContent).join('');
+    // allow any 5-letter word from our list? keep simple: only words in WORDS
+    if(!WORDS.includes(guess)){ msg.textContent='Not in word list.'; msg.style.color='#fca5a5'; return; }
+    const res = Array(5).fill('absent');
+    const counts={}; for(const ch of answer) counts[ch]=(counts[ch]||0)+1;
+    for(let i=0;i<5;i++){ if(guess[i]===answer[i]){ res[i]='correct'; counts[guess[i]]--; } }
+    for(let i=0;i<5;i++){ if(res[i]==='correct') continue; if(counts[guess[i]]>0){ res[i]='present'; counts[guess[i]]--; } }
+    for(let i=0;i<5;i++){ grid[row][i].classList.add(res[i]); setKey(guess[i],res[i]); }
+    if(guess===answer){ done=true; msg.textContent='You got it! 🎉'; msg.style.color='#86efac'; return; }
+    row++; col=0;
+    if(row>=6){ done=true; msg.textContent='Out of tries. The word was '+answer.toUpperCase()+'.'; msg.style.color='#fbbf24'; }
+    else { msg.textContent=''; msg.style.color='#a9b9cb'; }
+  }
+  window.addEventListener('keydown',e=>{
+    if(e.ctrlKey||e.metaKey||e.altKey) return;
+    if(e.key==='Enter') handle('enter');
+    else if(e.key==='Backspace') handle('backspace');
+    else if(/^[a-zA-Z]$/.test(e.key)) handle(e.key.toLowerCase());
+  });
+  document.getElementById('new').onclick=reset;
+  reset();
+})();
+</script>
+</body>
+</html>

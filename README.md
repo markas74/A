@@ -1,6 +1,6 @@
-# Mini Arcade
+# Markas's Arcade
 
-A small, dependency-free browser game hub that runs entirely on GitHub Pages.
+A dependency-free browser game hub that runs entirely on GitHub Pages.
 
 **Play it here:** https://markas74.github.io/A/
 
@@ -36,6 +36,14 @@ A small, dependency-free browser game hub that runs entirely on GitHub Pages.
 - **Word Scramble** (`/games/wordscramble/`) - Unscramble letters to find the word.
 - **Quick Math** (`/games/quickmath/`) - Solve as many math problems as possible in 60 seconds.
 - **Aim Trainer** (`/games/aim/`) - Click targets quickly to test speed and accuracy.
+- **Stack Tower** (`/games/stack/`) - Drop moving blocks precisely to build a tower.
+- **Dodger** (`/games/dodger/`) - Dodge falling blocks and survive.
+- **Color Match** (`/games/colormatch/`) - Pick the ink color, not the word.
+- **Maze Runner** (`/games/maze/`) - Navigate a randomly generated maze.
+- **Higher or Lower** (`/games/higherlower/`) - Guess if the next number is higher or lower.
+- **Blackjack** (`/games/blackjack/`) - Classic blackjack vs the dealer.
+- **Word Guess** (`/games/wordguess/`) - 5-letter word guessing with clues.
+- **Sudoku** (`/games/sudoku/`) - Fill the 9x9 grid (easy/medium/hard).
 
 ## Why this works well on restricted networks
 

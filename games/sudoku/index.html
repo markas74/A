@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sudoku</title>
+<style>
+*{box-sizing:border-box} body{margin:0;min-height:100vh;font-family:"Trebuchet MS","Segoe UI",system-ui,sans-serif;color:#eef4fb;background:linear-gradient(180deg,#16283b,#0f1722);display:grid;place-items:center;padding:18px}
+.wrap{width:min(100%,560px)} .back{color:#cfe0f2;text-decoration:none;font-size:14px;padding:8px 10px;border-radius:10px;background:rgba(255,255,255,.05);display:inline-block;margin-bottom:10px}
+.card{background:rgba(23,37,54,.95);border:1px solid rgba(255,255,255,.08);border-radius:18px;padding:16px}
+h1{margin:0 0 6px;font-size:30px}.sub{margin:0 0 12px;color:#a9b9cb}
+.hud{display:flex;gap:16px;flex-wrap:wrap;margin-bottom:10px;font-weight:700;align-items:center}.hud span{color:#a9b9cb;font-size:13px}.hud b{font-size:20px;margin-left:6px}
+.board{display:grid;grid-template-columns:repeat(9,1fr);gap:0;width:100%;max-width:450px;margin:10px auto;border:3px solid #8fb3d9;border-radius:6px;overflow:hidden;background:#8fb3d9}
+.cell{aspect-ratio:1;display:grid;place-items:center;font-size:clamp(18px,4.8vw,28px);font-weight:800;background:#132033;color:#eef4fb;border:1px solid #2a3f5a;cursor:pointer;user-select:none}
+.cell.given{color:#9fd3ff;background:#16283d;cursor:default}
+.cell.sel{background:#27486d;outline:2px solid #7cc7ff;outline-offset:-2px;z-index:1}
+.cell.same{background:#1d3550}
+.cell.bad{color:#fca5a5;background:#3a1f28}
+.cell.r2,.cell.r5{border-bottom:2px solid #8fb3d9}
+.cell.c2,.cell.c5{border-right:2px solid #8fb3d9}
+.pad{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;max-width:450px;margin:14px auto 0}
+.pad button{padding:12px 0;border:0;border-radius:10px;background:rgba(255,255,255,.08);color:#fff;font:inherit;font-size:20px;font-weight:800;cursor:pointer}
+.pad button:hover{background:rgba(255,255,255,.14)}
+.row{display:flex;gap:10px;margin-top:12px;flex-wrap:wrap;justify-content:center}
+.action{font:inherit;font-weight:800;border:0;border-radius:10px;padding:10px 14px;cursor:pointer;background:#7cc7ff;color:#082033}
+.action.ghost{background:rgba(255,255,255,.08);color:#fff}
+.msg{min-height:22px;margin:10px 2px 0;color:#a9b9cb;text-align:center;font-size:14px}
+select{font:inherit;padding:8px 10px;border-radius:8px;border:1px solid rgba(255,255,255,.15);background:#132033;color:#fff}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="../../">← Arcade</a>
+  <div class="card">
+    <h1>Sudoku</h1>
+    <p class="sub">Fill every row, column, and 3×3 box with 1–9.</p>
+    <div class="hud"><div><span>Mistakes</span><b id="mistakes">0</b>/3</div><div><span>Time</span><b id="time">0:00</b></div><div style="margin-left:auto"><select id="diff"><option value="36">Easy</option><option value="46" selected>Medium</option><option value="54">Hard</option></select></div></div>
+    <div class="board" id="board" aria-label="Sudoku board"></div>
+    <div class="pad" id="pad"></div>
+    <div class="row"><button class="action" id="new">New Puzzle</button><button class="action ghost" id="check">Check</button></div>
+    <p class="msg" id="msg">Select a cell, then pick a number.</p>
+  </div>
+</div>
+<script>
+(() => {
+  const boardEl=document.getElementById('board'), padEl=document.getElementById('pad'), msg=document.getElementById('msg');
+  const mistakesEl=document.getElementById('mistakes'), timeEl=document.getElementById('time'), diffEl=document.getElementById('diff');
+  let solution, puzzle, given, sel=null, mistakes=0, seconds=0, timer=null, done=false;
+
+  function clone(g){ return g.map(r=>r.slice()); }
+  function shuffle(a){ for(let i=a.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [a[i],a[j]]=[a[j],a[i]];} return a; }
+  function valid(g,r,c,n){
+    for(let i=0;i<9;i++){ if(g[r][i]===n || g[i][c]===n) return false; }
+    const br=Math.floor(r/3)*3, bc=Math.floor(c/3)*3;
+    for(let i=0;i<3;i++) for(let j=0;j<3;j++) if(g[br+i][bc+j]===n) return false;
+    return true;
+  }
+  function solve(g){
+    for(let r=0;r<9;r++) for(let c=0;c<9;c++) if(g[r][c]===0){
+      for(const n of shuffle([1,2,3,4,5,6,7,8,9])){ if(valid(g,r,c,n)){ g[r][c]=n; if(solve(g)) return true; g[r][c]=0; } }
+      return false;
+    }
+    return true;
+  }
+  function generate(){
+    const g=Array.from({length:9},()=>Array(9).fill(0));
+    // fill diagonal boxes for speed/variety
+    for(let b=0;b<9;b+=3){
+      const nums=shuffle([1,2,3,4,5,6,7,8,9]); let k=0;
+      for(let i=0;i<3;i++) for(let j=0;j<3;j++) g[b+i][b+j]=nums[k++];
+    }
+    solve(g);
+    solution=clone(g);
+    puzzle=clone(g);
+    const holes=+diffEl.value;
+    const cells=shuffle([...Array(81).keys()]);
+    for(let i=0;i<holes;i++){ const idx=cells[i]; puzzle[Math.floor(idx/9)][idx%9]=0; }
+    given=puzzle.map(row=>row.map(v=>v!==0));
+    sel=null; mistakes=0; seconds=0; done=false; mistakesEl.textContent=0; timeEl.textContent='0:00';
+    clearInterval(timer); timer=setInterval(()=>{ if(done) return; seconds++; timeEl.textContent=Math.floor(seconds/60)+':'+String(seconds%60).padStart(2,'0'); },1000);
+    msg.textContent='Select a cell, then pick a number.'; msg.style.color='#a9b9cb';
+    render();
+  }
+  function render(){
+    boardEl.innerHTML='';
+    const selVal = sel ? puzzle[sel.r][sel.c] : 0;
+    for(let r=0;r<9;r++) for(let c=0;c<9;c++){
+      const d=document.createElement('div'); d.className='cell';
+      if(r===2||r===5) d.classList.add('r'+r); if(c===2||c===5) d.classList.add('c'+c);
+      const v=puzzle[r][c];
+      if(v){ d.textContent=v; }
+      if(given[r][c]) d.classList.add('given');
+      if(sel && sel.r===r && sel.c===c) d.classList.add('sel');
+      else if(sel && (sel.r===r || sel.c===c || (Math.floor(sel.r/3)===Math.floor(r/3) && Math.floor(sel.c/3)===Math.floor(c/3)))) d.classList.add('same');
+      if(selVal && v===selVal && !(sel && sel.r===r && sel.c===c)) d.classList.add('same');
+      if(!given[r][c] && v && v!==solution[r][c]) d.classList.add('bad');
+      d.onclick=()=>{ sel={r,c}; render(); };
+      boardEl.appendChild(d);
+    }
+  }
+  function place(n){
+    if(done || !sel) return;
+    const {r,c}=sel; if(given[r][c]) return;
+    if(n===0){ puzzle[r][c]=0; render(); return; }
+    if(puzzle[r][c]===n) return;
+    puzzle[r][c]=n;
+    if(n!==solution[r][c]){
+      mistakes++; mistakesEl.textContent=mistakes;
+      msg.textContent='Not quite.'; msg.style.color='#fca5a5';
+      if(mistakes>=3){ done=true; msg.textContent='3 mistakes — puzzle revealed.'; msg.style.color='#fbbf24'; puzzle=clone(solution); render(); return; }
+    } else {
+      msg.textContent=''; msg.style.color='#a9b9cb';
+    }
+    // win?
+    let win=true; for(let rr=0;rr<9;rr++) for(let cc=0;cc<9;cc++) if(puzzle[rr][cc]!==solution[rr][cc]) win=false;
+    if(win){ done=true; msg.textContent='Solved! Nice work 🎉'; msg.style.color='#86efac'; }
+    render();
+  }
+  function buildPad(){
+    padEl.innerHTML='';
+    for(let n=1;n<=9;n++){ const b=document.createElement('button'); b.textContent=n; b.onclick=()=>place(n); padEl.appendChild(b); }
+    const e=document.createElement('button'); e.textContent='Erase'; e.style.fontSize='14px'; e.onclick=()=>place(0); padEl.appendChild(e);
+  }
+  window.addEventListener('keydown',e=>{
+    if(e.key>='1'&&e.key<='9') place(+e.key);
+    if(e.key==='Backspace'||e.key==='Delete'||e.key==='0') place(0);
+    if(!sel) return;
+    let {r,c}=sel;
+    if(e.key==='ArrowUp') r=Math.max(0,r-1);
+    if(e.key==='ArrowDown') r=Math.min(8,r+1);
+    if(e.key==='ArrowLeft') c=Math.max(0,c-1);
+    if(e.key==='ArrowRight') c=Math.min(8,c+1);
+    if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.key)){ e.preventDefault(); sel={r,c}; render(); }
+  });
+  document.getElementById('new').onclick=generate;
+  document.getElementById('check').onclick=()=>{ if(done) return; let wrong=0; for(let r=0;r<9;r++) for(let c=0;c<9;c++) if(puzzle[r][c] && puzzle[r][c]!==solution[r][c]) wrong++; msg.textContent = wrong? (wrong+' incorrect cell(s) highlighted.') : 'Looking good so far.'; msg.style.color=wrong?'#fca5a5':'#86efac'; render(); };
+  buildPad(); generate();
+})();
+</script>
+</body>
+</html>

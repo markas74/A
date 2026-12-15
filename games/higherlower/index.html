@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Higher or Lower</title>
+<style>
+*{box-sizing:border-box} body{margin:0;min-height:100vh;font-family:"Trebuchet MS","Segoe UI",system-ui,sans-serif;color:#eef4fb;background:linear-gradient(180deg,#1a2940,#0f1722);display:grid;place-items:center;padding:18px}
+.wrap{width:min(100%,560px)} .back{color:#cfe0f2;text-decoration:none;font-size:14px;padding:8px 10px;border-radius:10px;background:rgba(255,255,255,.05);display:inline-block;margin-bottom:10px}
+.card{background:rgba(23,37,54,.95);border:1px solid rgba(255,255,255,.08);border-radius:18px;padding:24px;text-align:center}
+h1{margin:0 0 6px;font-size:32px}.sub{margin:0 0 18px;color:#a9b9cb}
+.hud{display:flex;gap:16px;justify-content:center;flex-wrap:wrap;margin-bottom:18px;font-weight:700}.hud span{color:#a9b9cb;font-size:13px}.hud b{font-size:22px;margin-left:6px}
+.number{font-size:96px;font-weight:900;line-height:1;margin:10px 0;color:#7cc7ff;text-shadow:0 10px 30px rgba(0,0,0,.25)}
+.label{color:#a9b9cb;margin-bottom:18px;font-size:15px}
+.row{display:flex;gap:12px;justify-content:center;flex-wrap:wrap}
+button{font:inherit;font-weight:800;border:0;border-radius:12px;padding:14px 22px;cursor:pointer;font-size:18px}
+.hi{background:#5fd4a8;color:#082018}.lo{background:#f87171;color:#2a0909}.start{background:#7cc7ff;color:#082033}
+.msg{min-height:28px;margin-top:16px;color:#a9b9cb;font-weight:700;font-size:16px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="../../">← Arcade</a>
+  <div class="card">
+    <h1>Higher or Lower</h1>
+    <p class="sub">Guess if the next number (1–100) will be higher or lower.</p>
+    <div class="hud"><div><span>Streak</span><b id="score">0</b></div><div><span>Best</span><b id="best">0</b></div></div>
+    <div class="number" id="num">?</div>
+    <p class="label" id="label">Press Start to begin</p>
+    <div class="row" id="actions">
+      <button class="start" id="start">Start</button>
+    </div>
+    <p class="msg" id="msg"></p>
+  </div>
+</div>
+<script>
+(() => {
+  let current=0, score=0, best=+localStorage.getItem('higherlower.best')||0, playing=false;
+  const numEl=document.getElementById('num'), label=document.getElementById('label'), actions=document.getElementById('actions');
+  const scoreEl=document.getElementById('score'), bestEl=document.getElementById('best'), msg=document.getElementById('msg');
+  bestEl.textContent=best;
+  function rand(){ return Math.floor(Math.random()*100)+1; }
+  function showPlay(){
+    actions.innerHTML='';
+    const lo=document.createElement('button'); lo.className='lo'; lo.textContent='Lower ↓'; lo.onclick=()=>guess('lower');
+    const hi=document.createElement('button'); hi.className='hi'; hi.textContent='Higher ↑'; hi.onclick=()=>guess('higher');
+    actions.append(lo,hi);
+  }
+  function showStart(text){
+    actions.innerHTML=''; const b=document.createElement('button'); b.className='start'; b.textContent=text; b.onclick=start; actions.appendChild(b);
+  }
+  function start(){ current=rand(); score=0; playing=true; scoreEl.textContent=0; numEl.textContent=current; label.textContent='Will the next number be higher or lower?'; msg.textContent=''; showPlay(); }
+  function guess(dir){
+    if(!playing) return;
+    let next=rand(); while(next===current) next=rand();
+    const correct = (dir==='higher' && next>current) || (dir==='lower' && next<current);
+    numEl.textContent=next;
+    if(correct){
+      score++; scoreEl.textContent=score; current=next; msg.textContent='Correct! It was '+next+'.'; msg.style.color='#86efac';
+      label.textContent='Next one: higher or lower than '+current+'?';
+    } else {
+      playing=false; msg.textContent='Wrong! It was '+next+'. Final streak: '+score+'.'; msg.style.color='#fca5a5';
+      if(score>best){ best=score; localStorage.setItem('higherlower.best',best); bestEl.textContent=best; msg.textContent+=' New best!'; }
+      label.textContent='Game over.';
+      showStart('Play Again');
+    }
+  }
+  document.getElementById('start').onclick=start;
+})();
+</script>
+</body>
+</html>

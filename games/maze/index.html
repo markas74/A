@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Maze Runner</title>
+<style>
+*{box-sizing:border-box} body{margin:0;min-height:100vh;font-family:"Trebuchet MS","Segoe UI",system-ui,sans-serif;color:#eef4fb;background:linear-gradient(180deg,#16283b,#0f1722);display:grid;place-items:center;padding:18px}
+.wrap{width:min(100%,620px)} .back{color:#cfe0f2;text-decoration:none;font-size:14px;padding:8px 10px;border-radius:10px;background:rgba(255,255,255,.05);display:inline-block;margin-bottom:10px}
+.card{background:rgba(23,37,54,.95);border:1px solid rgba(255,255,255,.08);border-radius:18px;padding:16px}
+h1{margin:0 0 6px;font-size:30px}.sub{margin:0 0 12px;color:#a9b9cb}
+.hud{display:flex;gap:16px;flex-wrap:wrap;margin-bottom:10px;font-weight:700}.hud span{color:#a9b9cb;font-size:13px}.hud b{font-size:20px;margin-left:6px}
+canvas{width:100%;height:auto;display:block;border-radius:10px;background:#0b1420;touch-action:none}
+.row{display:flex;gap:10px;margin-top:12px;flex-wrap:wrap} button{font:inherit;font-weight:800;border:0;border-radius:10px;padding:10px 14px;cursor:pointer;background:#7cc7ff;color:#082033}
+.msg{min-height:22px;margin:10px 2px 0;color:#a9b9cb;font-size:14px}
+.controls{display:grid;grid-template-columns:repeat(3,56px);gap:8px;justify-content:center;margin-top:12px}
+.controls button{width:56px;height:48px;padding:0;background:rgba(255,255,255,.08);color:#fff;font-size:20px}
+.controls .empty{visibility:hidden}
+@media(min-width:700px){.controls{display:none}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="../../">← Arcade</a>
+  <div class="card">
+    <h1>Maze Runner</h1>
+    <p class="sub">Reach the green goal. Use arrow keys/WASD or the buttons.</p>
+    <div class="hud"><div><span>Level</span><b id="level">1</b></div><div><span>Moves</span><b id="moves">0</b></div><div><span>Best</span><b id="best">-</b></div></div>
+    <canvas id="c" width="600" height="600"></canvas>
+    <div class="controls" aria-label="Touch controls">
+      <span class="empty"></span><button data-d="up">▲</button><span class="empty"></span>
+      <button data-d="left">◀</button><button data-d="down">▼</button><button data-d="right">▶</button>
+    </div>
+    <div class="row"><button id="new">New Maze</button></div>
+    <p class="msg" id="msg">Find the path to the goal.</p>
+  </div>
+</div>
+<script>
+(() => {
+  const c=document.getElementById('c'),ctx=c.getContext('2d');
+  const levelEl=document.getElementById('level'),movesEl=document.getElementById('moves'),bestEl=document.getElementById('best'),msg=document.getElementById('msg');
+  let size=15, grid, player, goal, moves, level=1, bests={};
+  try{ bests=JSON.parse(localStorage.getItem('maze.bests')||'{}'); }catch(_){}
+  function key(){ return String(size); }
+  function updateBest(){ bestEl.textContent = bests[key()] ? bests[key()] : '-'; }
+  function gen(n){
+    // maze grid of cells with walls
+    const g=[]; for(let y=0;y<n;y++){ const row=[]; for(let x=0;x<n;x++) row.push({x,y,v:false,w:[1,1,1,1]}); g.push(row); } // top,right,bottom,left
+    const stack=[]; let cur=g[0][0]; cur.v=true; let visited=1;
+    while(visited<n*n){
+      const {x,y}=cur; const nbs=[];
+      if(y>0 && !g[y-1][x].v) nbs.push([g[y-1][x],0,2]);
+      if(x<n-1 && !g[y][x+1].v) nbs.push([g[y][x+1],1,3]);
+      if(y<n-1 && !g[y+1][x].v) nbs.push([g[y+1][x],2,0]);
+      if(x>0 && !g[y][x-1].v) nbs.push([g[y][x-1],3,1]);
+      if(nbs.length){ const [next,w1,w2]=nbs[Math.floor(Math.random()*nbs.length)]; cur.w[w1]=0; next.w[w2]=0; stack.push(cur); cur=next; cur.v=true; visited++; }
+      else cur=stack.pop();
+    }
+    return g;
+  }
+  function newMaze(){
+    size = Math.min(31, 11 + Math.floor((level-1)/2)*2);
+    grid=gen(size); player={x:0,y:0}; goal={x:size-1,y:size-1}; moves=0;
+    levelEl.textContent=level; movesEl.textContent=0; updateBest();
+    msg.textContent='Find the path to the goal.';
+    draw();
+  }
+  function canMove(x,y,dir){
+    const cell=grid[y][x]; return cell.w[dir]===0;
+  }
+  function move(dx,dy){
+    let dir; if(dy===-1) dir=0; else if(dx===1) dir=1; else if(dy===1) dir=2; else dir=3;
+    const nx=player.x+dx, ny=player.y+dy;
+    if(nx<0||ny<0||nx>=size||ny>=size) return;
+    if(!canMove(player.x,player.y,dir)) return;
+    player.x=nx; player.y=ny; moves++; movesEl.textContent=moves;
+    if(player.x===goal.x && player.y===goal.y){
+      const k=key(); if(!bests[k] || moves<bests[k]){ bests[k]=moves; localStorage.setItem('maze.bests',JSON.stringify(bests)); updateBest(); msg.textContent='Level complete! New best: '+moves+' moves.'; }
+      else msg.textContent='Level complete in '+moves+' moves!';
+      level++; setTimeout(newMaze, 900);
+    }
+    draw();
+  }
+  function draw(){
+    const pad=10, cell=(c.width-pad*2)/size;
+    ctx.clearRect(0,0,c.width,c.height);
+    ctx.fillStyle='#0b1420'; ctx.fillRect(0,0,c.width,c.height);
+    // goal
+    ctx.fillStyle='#34d399';
+    ctx.fillRect(pad+goal.x*cell+cell*0.15, pad+goal.y*cell+cell*0.15, cell*0.7, cell*0.7);
+    // player
+    ctx.fillStyle='#7cc7ff';
+    ctx.beginPath(); ctx.arc(pad+player.x*cell+cell/2, pad+player.y*cell+cell/2, cell*0.28, 0, Math.PI*2); ctx.fill();
+    // walls
+    ctx.strokeStyle='#8fb3d9'; ctx.lineWidth=Math.max(1, Math.min(3, cell*0.12)); ctx.beginPath();
+    for(let y=0;y<size;y++) for(let x=0;x<size;x++){
+      const w=grid[y][x].w, x0=pad+x*cell, y0=pad+y*cell;
+      if(w[0]){ ctx.moveTo(x0,y0); ctx.lineTo(x0+cell,y0); }
+      if(w[1]){ ctx.moveTo(x0+cell,y0); ctx.lineTo(x0+cell,y0+cell); }
+      if(w[2]){ ctx.moveTo(x0+cell,y0+cell); ctx.lineTo(x0,y0+cell); }
+      if(w[3]){ ctx.moveTo(x0,y0+cell); ctx.lineTo(x0,y0); }
+    }
+    ctx.stroke();
+  }
+  window.addEventListener('keydown',e=>{
+    const map={ArrowUp:[0,-1],ArrowDown:[0,1],ArrowLeft:[-1,0],ArrowRight:[1,0],w:[0,-1],s:[0,1],a:[-1,0],d:[1,0]};
+    if(map[e.key]){ e.preventDefault(); move(...map[e.key]); }
+  });
+  document.querySelectorAll('[data-d]').forEach(btn=>btn.addEventListener('click',()=>{
+    const d=btn.dataset.d; if(d==='up')move(0,-1); if(d==='down')move(0,1); if(d==='left')move(-1,0); if(d==='right')move(1,0);
+  }));
+  document.getElementById('new').onclick=()=>{ newMaze(); };
+  newMaze();
+})();
+</script>
+</body>
+</html>

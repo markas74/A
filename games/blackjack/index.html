@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Blackjack</title>
+<style>
+*{box-sizing:border-box} body{margin:0;min-height:100vh;font-family:"Trebuchet MS","Segoe UI",system-ui,sans-serif;color:#eef4fb;background:radial-gradient(800px 500px at 50% 0,#1f5a3a 0,#123321 40%,#0f1722 100%);display:grid;place-items:center;padding:18px}
+.wrap{width:min(100%,760px)} .back{color:#d6efe2;text-decoration:none;font-size:14px;padding:8px 10px;border-radius:10px;background:rgba(0,0,0,.2);display:inline-block;margin-bottom:10px}
+.card-table{background:rgba(10,40,28,.72);border:1px solid rgba(255,255,255,.12);border-radius:22px;padding:22px;box-shadow:0 20px 60px rgba(0,0,0,.35)}
+h1{margin:0 0 6px;font-size:32px}.sub{margin:0 0 16px;color:#b9d7c8}
+.hud{display:flex;gap:16px;flex-wrap:wrap;margin-bottom:10px;font-weight:700}.hud span{color:#b9d7c8;font-size:13px}.hud b{font-size:20px;margin-left:6px}
+.area{margin:16px 0}.label{font-size:13px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:#b9d7c8;margin-bottom:8px}
+.hand{display:flex;gap:10px;flex-wrap:wrap;min-height:110px;align-items:flex-start}
+.card{width:72px;height:100px;border-radius:10px;background:#fff;color:#111;display:flex;flex-direction:column;justify-content:space-between;padding:8px;font-weight:900;box-shadow:0 8px 18px rgba(0,0,0,.25);position:relative}
+.card.red{color:#c81e1e}.card.back{background:linear-gradient(135deg,#1d4ed8,#7c3aed);color:#fff;justify-content:center;align-items:center;font-size:28px}
+.card .big{font-size:28px;text-align:center;line-height:1}.card .small{font-size:14px}
+.row{display:flex;gap:10px;flex-wrap:wrap;margin-top:18px}
+button{font:inherit;font-weight:800;border:0;border-radius:10px;padding:12px 18px;cursor:pointer}
+.primary{background:#fbbf24;color:#2a1a00}.ghost{background:rgba(255,255,255,.1);color:#fff}
+button:disabled{opacity:.45;cursor:not-allowed}
+.msg{min-height:28px;margin-top:14px;font-size:18px;font-weight:800;color:#fde68a}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="../../">← Arcade</a>
+  <div class="card-table">
+    <h1>Blackjack</h1>
+    <p class="sub">Get as close to 21 as you can without going over. Dealer stands on 17.</p>
+    <div class="hud"><div><span>Chips</span><b id="chips">100</b></div><div><span>Bet</span><b id="bet">10</b></div><div><span>Wins</span><b id="wins">0</b></div></div>
+    <div class="area"><div class="label">Dealer <span id="dScore"></span></div><div class="hand" id="dealer"></div></div>
+    <div class="area"><div class="label">You <span id="pScore"></span></div><div class="hand" id="player"></div></div>
+    <div class="row">
+      <button class="primary" id="deal">Deal</button>
+      <button class="ghost" id="hit" disabled>Hit</button>
+      <button class="ghost" id="stand" disabled>Stand</button>
+      <button class="ghost" id="betDown">Bet -5</button>
+      <button class="ghost" id="betUp">Bet +5</button>
+    </div>
+    <p class="msg" id="msg">Press Deal to start.</p>
+  </div>
+</div>
+<script>
+(() => {
+  const suits=['♠','♥','♦','♣'], ranks=['A','2','3','4','5','6','7','8','9','10','J','Q','K'];
+  let deck=[],player=[],dealer=[],chips=100,bet=10,wins=0,over=true,reveal=false;
+  const $=id=>document.getElementById(id);
+  function build(){ deck=[]; for(const s of suits) for(const r of ranks) deck.push({r,s}); for(let i=deck.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1)); [deck[i],deck[j]]=[deck[j],deck[i]];} }
+  function drawCard(){ if(deck.length<10) build(); return deck.pop(); }
+  function value(hand){
+    let total=0,aces=0; for(const c of hand){ if(c.r==='A'){aces++; total+=11;} else if(['K','Q','J'].includes(c.r)) total+=10; else total+=+c.r; }
+    while(total>21 && aces>0){ total-=10; aces--; } return total;
+  }
+  function isBlackjack(hand){ return hand.length===2 && value(hand)===21; }
+  function renderCard(c,hidden){
+    const div=document.createElement('div');
+    if(hidden){ div.className='card back'; div.textContent='🂠'; return div; }
+    const red=(c.s==='♥'||c.s==='♦'); div.className='card'+(red?' red':'');
+    div.innerHTML=`<div class="small">${c.r}${c.s}</div><div class="big">${c.s}</div><div class="small" style="text-align:right;transform:rotate(180deg)">${c.r}${c.s}</div>`;
+    return div;
+  }
+  function render(){
+    $('dealer').innerHTML=''; $('player').innerHTML='';
+    dealer.forEach((c,i)=>$('dealer').appendChild(renderCard(c,!reveal && i===1)));
+    player.forEach(c=>$('player').appendChild(renderCard(c,false)));
+    $('dScore').textContent = reveal ? '('+value(dealer)+')' : dealer.length ? '('+value([dealer[0]])+' + ?)' : '';
+    $('pScore').textContent = player.length ? '('+value(player)+')' : '';
+    $('chips').textContent=chips; $('bet').textContent=bet; $('wins').textContent=wins;
+    $('hit').disabled=over; $('stand').disabled=over; $('deal').disabled=!over;
+    $('betDown').disabled=!over; $('betUp').disabled=!over;
+  }
+  function end(msg, delta){
+    over=true; reveal=true; chips += delta; if(delta>0) wins++;
+    if(chips<=0){ chips=0; msg+=' You are out of chips — reset to 100.'; chips=100; }
+    $('msg').textContent=msg;
+    render();
+  }
+  function dealerPlay(){
+    reveal=true;
+    while(value(dealer)<17) dealer.push(drawCard());
+    const p=value(player), d=value(dealer);
+    if(d>21) end('Dealer busts! You win $'+bet+'.', bet);
+    else if(d>p) end('Dealer wins with '+d+'.', -bet);
+    else if(d<p) end('You win with '+p+'! +$'+bet+'.', bet);
+    else end('Push ('+p+'). Bet returned.', 0);
+  }
+  function checkPlayer(){
+    const p=value(player);
+    if(p>21) end('Bust! You went over 21.', -bet);
+    else if(p===21) { $('msg').textContent='21! Standing automatically.'; render(); setTimeout(dealerPlay, 500); }
+    else { $('msg').textContent='Your move.'; render(); }
+  }
+  function deal(){
+    if(bet>chips) bet=chips;
+    if(bet<=0){ $('msg').textContent='Set a bet first.'; return; }
+    build(); player=[drawCard(),drawCard()]; dealer=[drawCard(),drawCard()]; over=false; reveal=false;
+    $('msg').textContent='Your move.';
+    if(isBlackjack(player) || isBlackjack(dealer)){
+      reveal=true;
+      if(isBlackjack(player) && isBlackjack(dealer)) end('Both blackjack — push.', 0);
+      else if(isBlackjack(player)) end('Blackjack! You win $'+Math.floor(bet*1.5)+'.', Math.floor(bet*1.5));
+      else end('Dealer has blackjack.', -bet);
+      return;
+    }
+    render();
+  }
+  $('deal').onclick=deal;
+  $('hit').onclick=()=>{ if(over) return; player.push(drawCard()); checkPlayer(); };
+  $('stand').onclick=()=>{ if(over) return; over=true; $('msg').textContent='Dealer plays...'; dealerPlay(); };
+  $('betDown').onclick=()=>{ if(!over) return; bet=Math.max(5,bet-5); render(); };
+  $('betUp').onclick=()=>{ if(!over) return; bet=Math.min(chips,bet+5); render(); };
+  render();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Color Match</title>
+<style>
+*{box-sizing:border-box} body{margin:0;min-height:100vh;font-family:"Trebuchet MS","Segoe UI",system-ui,sans-serif;color:#eef4fb;background:linear-gradient(180deg,#1a2940,#0f1722);display:grid;place-items:center;padding:18px}
+.wrap{width:min(100%,560px)} .back{color:#cfe0f2;text-decoration:none;font-size:14px;padding:8px 10px;border-radius:10px;background:rgba(255,255,255,.05);display:inline-block;margin-bottom:10px}
+.card{background:rgba(23,37,54,.95);border:1px solid rgba(255,255,255,.08);border-radius:18px;padding:20px;box-shadow:0 20px 50px rgba(0,0,0,.28)}
+h1{margin:0 0 6px;font-size:30px}.sub{margin:0 0 16px;color:#a9b9cb}
+.hud{display:flex;gap:16px;flex-wrap:wrap;margin-bottom:14px;font-weight:700}.hud span{color:#a9b9cb;font-size:13px}.hud b{font-size:20px;margin-left:6px}
+.prompt{font-size:18px;color:#a9b9cb;margin:0 0 8px;text-align:center}
+.word{font-size:56px;font-weight:900;text-align:center;margin:10px 0 20px;letter-spacing:.02em;min-height:72px}
+.grid{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}
+.btn{padding:18px;border-radius:14px;border:2px solid rgba(255,255,255,.1);background:rgba(255,255,255,.05);color:#fff;font:inherit;font-size:20px;font-weight:800;cursor:pointer}
+.btn:hover{transform:translateY(-1px);background:rgba(255,255,255,.09)}
+.msg{min-height:24px;margin-top:14px;color:#a9b9cb;text-align:center;font-weight:700}
+.row{display:flex;justify-content:center;margin-top:12px} .primary{padding:10px 16px;border:0;border-radius:10px;background:#7cc7ff;color:#082033;font:inherit;font-weight:800;cursor:pointer}
+.bar{height:10px;background:rgba(255,255,255,.08);border-radius:999px;overflow:hidden;margin-bottom:14px}.fill{height:100%;width:100%;background:linear-gradient(90deg,#5fd4a8,#fbbf24,#f87171);transform-origin:left}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="../../">← Arcade</a>
+  <div class="card">
+    <h1>Color Match</h1>
+    <p class="sub">Pick the <b>ink color</b> of the word, not the word itself. Fast brain teaser.</p>
+    <div class="hud"><div><span>Score</span><b id="score">0</b></div><div><span>Best</span><b id="best">0</b></div><div><span>Time</span><b id="time">45</b></div></div>
+    <div class="bar"><div class="fill" id="fill"></div></div>
+    <p class="prompt">What color is the ink?</p>
+    <div class="word" id="word">READY</div>
+    <div class="grid" id="grid"></div>
+    <p class="msg" id="msg">Press Start to play.</p>
+    <div class="row"><button class="primary" id="start">Start / Restart</button></div>
+  </div>
+</div>
+<script>
+(() => {
+  const colors = [
+    {name:'Red', value:'#f87171'},
+    {name:'Blue', value:'#60a5fa'},
+    {name:'Green', value:'#4ade80'},
+    {name:'Yellow', value:'#facc15'},
+    {name:'Purple', value:'#c084fc'},
+    {name:'Orange', value:'#fb923c'},
+  ];
+  const wordEl=document.getElementById('word'), grid=document.getElementById('grid'), msg=document.getElementById('msg');
+  const scoreEl=document.getElementById('score'), bestEl=document.getElementById('best'), timeEl=document.getElementById('time'), fill=document.getElementById('fill');
+  let score=0,best=+localStorage.getItem('colormatch.best')||0,time=45,timer=null,answer=null,running=false;
+  bestEl.textContent=best;
+  function pick(){ return colors[Math.floor(Math.random()*colors.length)]; }
+  function shuffle(a){ for(let i=a.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [a[i],a[j]]=[a[j],a[i]];} return a; }
+  function round(){
+    const ink=pick();
+    let text=pick(); while(text.name===ink.name && Math.random()<0.4) text=pick();
+    answer=ink.name;
+    wordEl.textContent=text.name.toUpperCase();
+    wordEl.style.color=ink.value;
+    const opts=shuffle([ink, ...shuffle(colors.filter(c=>c.name!==ink.name)).slice(0,3)]);
+    grid.innerHTML='';
+    for(const o of opts){
+      const b=document.createElement('button');
+      b.className='btn'; b.textContent=o.name; b.style.borderColor=o.value+'88';
+      b.onclick=()=>choose(o.name);
+      grid.appendChild(b);
+    }
+  }
+  function choose(name){
+    if(!running) return;
+    if(name===answer){ score++; scoreEl.textContent=score; msg.textContent='Correct!'; msg.style.color='#86efac'; }
+    else { score=Math.max(0,score-1); scoreEl.textContent=score; msg.textContent='Oops — it was '+answer+'.'; msg.style.color='#fca5a5'; }
+    round();
+  }
+  function end(){
+    running=false; clearInterval(timer); timer=null;
+    grid.innerHTML=''; wordEl.textContent='TIME!'; wordEl.style.color='#fff';
+    if(score>best){ best=score; localStorage.setItem('colormatch.best',best); bestEl.textContent=best; msg.textContent='New best! Score: '+score; }
+    else msg.textContent='Time up! Score: '+score+'.';
+    msg.style.color='#fbbf24';
+  }
+  function start(){
+    score=0; time=45; running=true; scoreEl.textContent=0; timeEl.textContent=45; fill.style.transform='scaleX(1)'; msg.textContent='Go!'; msg.style.color='#a9b9cb';
+    clearInterval(timer);
+    timer=setInterval(()=>{ time--; timeEl.textContent=time; fill.style.transform='scaleX('+(time/45)+')'; if(time<=0) end(); },1000);
+    round();
+  }
+  document.getElementById('start').onclick=start;
+})();
+</script>
+</body>
+</html>

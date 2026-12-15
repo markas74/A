@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Stack Tower</title>
+<meta name="description" content="Stack moving blocks as precisely as you can.">
+<style>
+:root{--bg:#0f1722;--bg2:#16283b;--card:#172536;--text:#eef4fb;--muted:#a9b9cb;--accent:#7cc7ff;--good:#5fd4a8}
+*{box-sizing:border-box} body{margin:0;min-height:100vh;font-family:"Trebuchet MS","Segoe UI",system-ui,sans-serif;color:var(--text);background:radial-gradient(700px 400px at 100% 0%,#3a2a5f 0,transparent 70%),linear-gradient(180deg,var(--bg2),var(--bg));display:grid;place-items:center;padding:18px}
+.wrap{width:min(100%,520px)} .top{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:12px}
+.back{color:#cfe0f2;text-decoration:none;font-size:14px;padding:8px 10px;border-radius:10px;background:rgba(255,255,255,.05)}
+h1{margin:0;font-size:28px} .sub{margin:4px 0 0;color:var(--muted);font-size:13px}
+.card{background:rgba(23,37,54,.92);border:1px solid rgba(255,255,255,.08);border-radius:18px;padding:16px;box-shadow:0 20px 50px rgba(0,0,0,.28)}
+.hud{display:flex;justify-content:space-between;gap:10px;margin-bottom:10px;font-weight:700}
+.hud span{color:var(--muted);font-size:13px} .hud b{color:var(--text);font-size:20px;margin-left:6px}
+canvas{display:block;width:100%;height:auto;border-radius:12px;background:linear-gradient(180deg,#1a2f49,#101b2a);touch-action:manipulation;cursor:pointer}
+.row{display:flex;gap:10px;margin-top:12px;flex-wrap:wrap}
+button{font:inherit;font-weight:800;border:0;border-radius:10px;padding:10px 14px;cursor:pointer}
+.primary{background:var(--accent);color:#082033} .ghost{background:rgba(255,255,255,.07);color:var(--text)}
+.msg{min-height:22px;margin:10px 2px 0;color:var(--muted);font-size:14px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top"><a class="back" href="../../">← Arcade</a><div><h1>Stack Tower</h1><p class="sub">Drop blocks right on top. Missed edges get sliced off.</p></div></div>
+  <div class="card">
+    <div class="hud"><div><span>Score</span><b id="score">0</b></div><div><span>Best</span><b id="best">0</b></div></div>
+    <canvas id="c" width="420" height="560" aria-label="Stack Tower game" role="img"></canvas>
+    <div class="row"><button class="primary" id="restart">Restart</button><button class="ghost" id="mode">Mode: Normal</button></div>
+    <p class="msg" id="msg">Click, tap, or press Space to drop the moving block.</p>
+  </div>
+</div>
+<script>
+(() => {
+  const c = document.getElementById('c'), ctx = c.getContext('2d');
+  const scoreEl = document.getElementById('score'), bestEl = document.getElementById('best'), msg = document.getElementById('msg');
+  const W=c.width,H=c.height, blockH=28, baseY=H-40;
+  let stack, current, dir, speed, score, over, anim, best=+localStorage.getItem('stack.best')||0, hard=false;
+  bestEl.textContent=best;
+  const colors = i => `hsl(${(i*18)%360} 70% 60%)`;
+  function reset(){
+    stack=[{x:110,w:200,y:baseY,color:colors(0)}];
+    current={x:0,w:200,y:baseY-blockH,color:colors(1)};
+    dir=1; speed=2.4; score=0; over=false; scoreEl.textContent=0;
+    msg.textContent='Click, tap, or press Space to drop the moving block.';
+  }
+  function place(){
+    if(over){ reset(); return; }
+    const top=stack[stack.length-1];
+    const left=Math.max(current.x, top.x);
+    const right=Math.min(current.x+current.w, top.x+top.w);
+    const overlap=right-left;
+    if(overlap<=0){ gameOver(); return; }
+    const perfect = Math.abs(current.x-top.x) < 4;
+    const newW = perfect ? top.w : overlap;
+    const newX = perfect ? top.x : left;
+    stack.push({x:newX,w:newW,y:current.y,color:current.color});
+    score++; scoreEl.textContent=score;
+    if(score>best){ best=score; localStorage.setItem('stack.best',best); bestEl.textContent=best; }
+    msg.textContent = perfect ? 'Perfect!' : 'Nice stack.';
+    if(stack.length>12){ stack.shift(); stack.forEach(b=>b.y+=blockH); }
+    const nextY = baseY - stack.length*blockH;
+    speed = Math.min(7.5, 2.4 + score*0.12 + (hard?1.2:0));
+    current={x:dir>0?-newW:W,w:Math.max(24,newW),y:nextY,color:colors(stack.length)};
+    dir = Math.random()<0.5?-1:1;
+  }
+  function gameOver(){ over=true; msg.textContent='Missed! Press Space/click or Restart to try again.'; }
+  function update(){
+    if(!over){
+      current.x += speed*dir;
+      if(current.x + current.w > W){ current.x=W-current.w; dir=-1; }
+      if(current.x < 0){ current.x=0; dir=1; }
+    }
+  }
+  function draw(){
+    ctx.clearRect(0,0,W,H);
+    // guide lines
+    ctx.fillStyle='rgba(255,255,255,.03)';
+    for(let y=40;y<H;y+=40){ ctx.fillRect(0,y,W,1); }
+    for(const b of stack) drawBlock(b);
+    if(!over) drawBlock(current,true);
+    if(over){
+      ctx.fillStyle='rgba(0,0,0,.45)'; ctx.fillRect(0,0,W,H);
+      ctx.fillStyle='#fff'; ctx.textAlign='center'; ctx.font='bold 34px Trebuchet MS'; ctx.fillText('Game Over',W/2,H/2-10);
+      ctx.font='18px Trebuchet MS'; ctx.fillStyle='#d6e6f8'; ctx.fillText('Score: '+score,W/2,H/2+24);
+    }
+  }
+  function drawBlock(b, glow){
+    const r=6;
+    ctx.save();
+    if(glow){ ctx.shadowColor=b.color; ctx.shadowBlur=14; }
+    roundRect(b.x, b.y, b.w, blockH-4, r);
+    const g=ctx.createLinearGradient(b.x,b.y,b.x,b.y+blockH);
+    g.addColorStop(0,b.color); g.addColorStop(1,'rgba(0,0,0,.25)');
+    ctx.fillStyle=g; ctx.fill();
+    ctx.strokeStyle='rgba(255,255,255,.25)'; ctx.stroke();
+    ctx.restore();
+  }
+  function roundRect(x,y,w,h,r){ ctx.beginPath(); ctx.moveTo(x+r,y); ctx.arcTo(x+w,y,x+w,y+h,r); ctx.arcTo(x+w,y+h,x,y+h,r); ctx.arcTo(x,y+h,x,y,r); ctx.arcTo(x,y,x+w,y,r); ctx.closePath(); }
+  function loop(){ update(); draw(); anim=requestAnimationFrame(loop); }
+  function act(){ place(); }
+  c.addEventListener('pointerdown', e=>{ e.preventDefault(); act(); });
+  document.addEventListener('keydown', e=>{ if(e.code==='Space'||e.code==='Enter'){ e.preventDefault(); act(); } });
+  document.getElementById('restart').onclick=reset;
+  document.getElementById('mode').onclick=function(){ hard=!hard; this.textContent='Mode: '+(hard?'Hard':'Normal'); speed = Math.min(7.5, 2.4 + score*0.12 + (hard?1.2:0)); };
+  reset(); loop();
+})();
+</script>
+</body>
+</html>

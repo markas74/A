@@ -100,6 +100,18 @@
     .ghost{padding:13px 22px;border-radius:999px;border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.04);color:#ece8ff;font:inherit;font-size:15px;font-weight:800;cursor:pointer;transition:all .18s ease;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
     .ghost:hover{border-color:rgba(255,255,255,.38);background:rgba(255,255,255,.08);transform:translateY(-1px)}
 
+    .mode-picker{max-width:560px;margin:0 auto 20px}
+    .mode-label{margin:0 0 8px;font-size:11px;font-weight:900;letter-spacing:.16em;text-transform:uppercase;color:#8f89ad;text-align:center}
+    .mode-row{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+    .mode-btn{padding:10px 8px;border-radius:14px;border:1px solid rgba(255,255,255,.1);background:rgba(255,255,255,.04);color:#d7d1ea;font:inherit;cursor:pointer;display:flex;flex-direction:column;gap:2px;align-items:center;transition:all .18s ease;min-width:0}
+    .mode-btn b{font-size:13px;color:#fff}
+    .mode-btn span{font-size:10px;color:#9a94b8;line-height:1.2;text-align:center}
+    .mode-btn:hover{border-color:rgba(255,255,255,.28);transform:translateY(-1px);background:rgba(255,255,255,.07)}
+    .mode-btn.active{border-color:rgba(251,191,36,.6);background:linear-gradient(180deg,rgba(251,191,36,.16),rgba(251,191,36,.06));box-shadow:0 0 0 1px rgba(251,191,36,.18) inset,0 8px 20px rgba(0,0,0,.18)}
+    .mode-btn.active b{color:#fde68a}
+    .mode-btn:focus-visible,.primary:focus-visible,.ghost:focus-visible,.icon-btn:focus-visible,.skip:focus-visible,input[type=text]:focus-visible{outline:2px solid rgba(251,191,36,.85);outline-offset:2px}
+    @media (max-width:560px){.mode-row{grid-template-columns:repeat(2,1fr)}}
+
     /* HUD */
     .hud{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:10px;font-size:12px;color:var(--muted)}
     .round-label b{color:#fff;font-size:15px}
@@ -199,6 +211,7 @@
     .review-pts{font-size:13px;font-weight:900;color:var(--tier);font-variant-numeric:tabular-nums}
     .result-actions{display:flex;flex-wrap:wrap;gap:10px}
     .result-actions .primary,.result-actions .ghost{flex:1;min-width:140px}
+    @media (max-width:560px){.result-actions .primary,.result-actions .ghost{min-width:120px}}
     .toast{position:fixed;left:50%;bottom:22px;transform:translate(-50%,16px);z-index:60;background:#fbbf24;color:#1a1300;font-size:13px;font-weight:900;padding:12px 20px;border-radius:999px;opacity:0;pointer-events:none;transition:opacity .2s ease,transform .2s ease;box-shadow:0 12px 30px rgba(0,0,0,.4)}
     .toast.show{opacity:1;transform:translate(-50%,0)}
     .confetti{position:absolute;top:-14px;width:8px;height:14px;border-radius:2px;pointer-events:none;z-index:4;animation:fall 2.4s linear forwards}
@@ -253,8 +266,18 @@
 
       <div class="legend" id="legend" aria-label="Scoring tiers"></div>
 
+      <div class="mode-picker" aria-label="Game mode">
+        <p class="mode-label">Mode</p>
+        <div class="mode-row" id="modeRow">
+          <button class="mode-btn" type="button" data-mode="quick"><b>Quick</b><span>5 rounds</span></button>
+          <button class="mode-btn active" type="button" data-mode="classic"><b>Classic</b><span>7 rounds</span></button>
+          <button class="mode-btn" type="button" data-mode="marathon"><b>Marathon</b><span>10 rounds</span></button>
+          <button class="mode-btn" type="button" data-mode="daily"><b>Daily</b><span>same for everyone</span></button>
+        </div>
+      </div>
+
       <button class="primary" id="startBtn" type="button">Start game</button>
-      <p class="fineprint">Only answers on Mark&rsquo;s list score points. Random/made-up answers score 0. Prompts are shuffled every run.</p>
+      <p class="fineprint" id="startFineprint">Only answers on Mark&rsquo;s list score points. Random/made-up answers score 0. Prompts are shuffled every run.</p>
     </section>
 
     <section class="screen" id="gameScreen" hidden>
@@ -266,6 +289,7 @@
       <div class="meta-row" aria-label="Round stats">
         <span class="meta-pill">Streak <b id="streakVal">0</b></span>
         <span class="meta-pill hot">Rarest this run <b id="bestTierVal">—</b></span>
+        <span class="meta-pill">Mode <b id="modePill">Classic</b></span>
       </div>
       <div class="timer" id="timerWrap">
         <div class="timer-track"><div class="timer-fill" id="timerFill"></div></div>
@@ -279,7 +303,7 @@
           <p class="kicker" id="promptKicker">Round 1 of 7</p>
           <div class="prompt-wrap">
             <h2 class="prompt" id="promptText">Name a colour</h2>
-            <p class="prompt-sub">Think rare. The more niche the answer, the more points you get.</p>
+            <p class="prompt-sub" id="promptSub">Think rare. The more niche the answer, the more points you get.</p>
           </div>
           <form class="answer-form" id="answerForm" autocomplete="off" novalidate>
             <div class="field-row">
@@ -321,7 +345,7 @@
     <section class="screen result" id="resultScreen" hidden>
       <div class="result-hero">
         <p class="kicker">Final score</p>
-        <div class="total"><span id="finalScore">0</span><small> / 700</small></div>
+        <div class="total"><span id="finalScore">0</span><small id="finalMax"> / 700</small></div>
         <h2 class="rank" id="rankName">Certified Jayden</h2>
         <p class="rank-note" id="rankNote"></p>
         <p class="best-line" id="bestLine"></p>
@@ -329,11 +353,12 @@
       </div>
 
       <div class="card result-card">
-        <p class="ladder-label">Your seven answers</p>
+        <p class="ladder-label" id="reviewLabel">Your seven answers</p>
         <div class="review" id="review"></div>
         <div class="result-actions">
           <button class="primary" id="againBtn" type="button">Play again</button>
           <button class="ghost" id="shareBtn" type="button">Share result</button>
+          <button class="ghost" id="copyCardBtn" type="button">Copy summary</button>
         </div>
       </div>
 
@@ -348,10 +373,22 @@
     (() => {
       'use strict';
 
-      const ROUNDS = 7;
+      const MODES = {
+        quick:    { key:'quick',    label:'Quick',    rounds: 5,  daily:false },
+        classic:  { key:'classic',  label:'Classic',  rounds: 7,  daily:false },
+        marathon: { key:'marathon', label:'Marathon', rounds: 10, daily:false },
+        daily:    { key:'daily',    label:'Daily',    rounds: 7,  daily:true  },
+      };
+      let ROUNDS = 7;
       const SECONDS = 30;
       const BEST_KEY = 'markrillion.best';
+      const MODE_KEY = 'markrillion.mode';
       const SOUND_KEY = 'markrillion.sound';
+      function bestKeyFor(mode){ return mode === 'daily' ? ('markrillion.best.daily.' + todayKey()) : ('markrillion.best.' + mode); }
+      function todayKey(){ const d=new Date(); return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); }
+      function hashStr(s){ let h=2166136261; for(let i=0;i<s.length;i++){ h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return h>>>0; }
+      function seededRand(seed){ let t = seed >>> 0; return function(){ t += 0x6D2B79F5; let r = Math.imul(t ^ (t >>> 15), 1 | t); r ^= r + Math.imul(r ^ (r >>> 7), 61 | r); return ((r ^ (r >>> 14)) >>> 0) / 4294967296; }; }
+      function seededShuffle(arr, seed){ const a=arr.slice(); const rnd=seededRand(seed); for(let i=a.length-1;i>0;i--){ const j=Math.floor(rnd()*(i+1)); [a[i],a[j]]=[a[j],a[i]]; } return a; }
 
       // ---- Scoring tiers -------------------------------------------------
       const TIERS = [
@@ -42759,8 +42796,10 @@
       const finalScore = $('finalScore'), rankName = $('rankName'), rankNote = $('rankNote'), bestLine = $('bestLine');
       const countsEl = $('counts'), review = $('review'), bestPill = $('bestPill'), bookTotal = $('bookTotal');
       const soundBtn = $('soundBtn'), toastEl = $('toast');
-      const startBtn = $('startBtn'), againBtn = $('againBtn'), shareBtn = $('shareBtn');
+      const startBtn = $('startBtn'), againBtn = $('againBtn'), shareBtn = $('shareBtn'), copyCardBtn = $('copyCardBtn');
+      const finalMax = $('finalMax'), reviewLabel = $('reviewLabel'), promptSub = $('promptSub');
       const streakVal = $('streakVal'), bestTierVal = $('bestTierVal'), pointsBurst = $('pointsBurst'), rarityFill = $('rarityFill'), rarityLabel = $('rarityLabel');
+      const modeRow = $('modeRow'), startFineprint = $('startFineprint'), modePill = $('modePill');
 
       const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
@@ -42947,8 +42986,9 @@
       const state = {
         deck: [], round: 0, score: 0, streak: 0, bestTierIdx: -1, results: [], used: new Set(),
         locked: true, timeOn: false, deadline: 0, rafId: 0, sound: load(SOUND_KEY) !== 'off',
+        mode: (MODES[load(MODE_KEY)] ? load(MODE_KEY) : 'classic'),
       };
-      let best = Number(load(BEST_KEY)) || 0;
+      let best = Number(load(bestKeyFor(state.mode))) || 0;
       let toastTimer = 0;
 
       // ---- Static UI ----------------------------------------------------
@@ -42990,10 +43030,45 @@
         window.scrollTo(0, 0);
       }
 
+      function updateModeUI() {
+        const mode = MODES[state.mode] || MODES.classic;
+        ROUNDS = mode.rounds;
+        for (const btn of modeRow.querySelectorAll('[data-mode]')) {
+          const on = btn.dataset.mode === state.mode;
+          btn.classList.toggle('active', on);
+          btn.setAttribute('aria-pressed', String(on));
+        }
+        const max = ROUNDS * 100;
+        if (finalMax) finalMax.textContent = ' / ' + max;
+        const kicker = startScreen.querySelector('.kicker');
+        if (kicker) kicker.textContent = ROUNDS + ' prompts \u00b7 rarest answer wins';
+        const roundDim = document.querySelector('.round-label .dim');
+        if (roundDim) roundDim.textContent = ' / ' + ROUNDS;
+        const heroBadges = startScreen.querySelectorAll('.hero-badge b');
+        if (heroBadges[0]) heroBadges[0].textContent = String(ROUNDS);
+        best = Number(load(bestKeyFor(state.mode))) || 0;
+        bestPill.textContent = String(best);
+        startFineprint.textContent = mode.daily
+          ? ('Daily mode: the same ' + ROUNDS + ' prompts for everyone today. Come back tomorrow for a new set.')
+          : ('Only answers on Mark\u2019s list score points. Random/made-up answers score 0. Prompts are shuffled every run. 3+ streak gives bonus points.');
+        if (modePill) modePill.textContent = mode.daily ? ('Daily ' + todayKey()) : mode.label;
+        buildDots();
+      }
+
+      function pickDeck() {
+        const mode = MODES[state.mode] || MODES.classic;
+        if (mode.daily) {
+          const seed = hashStr('markrillion-daily-' + todayKey());
+          return seededShuffle(PROMPTS.slice(), seed).slice(0, ROUNDS);
+        }
+        return shuffle(PROMPTS.slice()).slice(0, ROUNDS);
+      }
+
       // ---- Game flow ----------------------------------------------------
       function startGame() {
         stopTimer();
-        state.deck = shuffle(PROMPTS.slice()).slice(0, ROUNDS);
+        updateModeUI();
+        state.deck = pickDeck();
         state.round = 0;
         state.score = 0;
         state.streak = 0;
@@ -43018,6 +43093,8 @@
         roundNum.textContent = String(state.round + 1);
         promptKicker.textContent = 'Round ' + (state.round + 1) + ' of ' + ROUNDS;
         promptText.textContent = p.prompt;
+        const totalAnswers = TIERS.reduce((n, t) => n + ((p.answers && p.answers[t.key]) ? p.answers[t.key].length : 0), 0);
+        if (promptSub) promptSub.textContent = 'Think rare. ' + totalAnswers.toLocaleString() + ' possible answers on Mark\u2019s list.';
         askView.hidden = false;
         revealView.hidden = true;
         timerWrap.hidden = false;
@@ -43131,15 +43208,23 @@
           tierKey = null;
         }
 
-        const pts = (tierKey && TIER[tierKey]) ? TIER[tierKey].pts : 0;
+        const basePts = (tierKey && TIER[tierKey]) ? TIER[tierKey].pts : 0;
+        let streakBonus = 0;
+        if (basePts > 0) {
+          state.streak += 1;
+          if (state.streak >= 3) streakBonus = Math.min(20, (state.streak - 2) * 5); // +5, +10, +15, +20...
+        } else {
+          state.streak = 0;
+        }
+        const pts = basePts > 0 ? Math.min(100, basePts + streakBonus) : 0;
+        streakBonus = Math.max(0, pts - basePts);
         state.score += pts;
-        if (pts > 0) state.streak += 1; else state.streak = 0;
         const tierIdx = tierKey ? TIERS.findIndex(t => t.key === tierKey) : -1;
         if (tierIdx > state.bestTierIdx) state.bestTierIdx = tierIdx;
         if (streakVal) streakVal.textContent = String(state.streak);
         if (bestTierVal) bestTierVal.textContent = state.bestTierIdx >= 0 ? TIERS[state.bestTierIdx].name : '—';
 
-        const result = { prompt: p, answer: raw, tierKey, pts, verified: !!tierKey, timedOut, skipped, autocorrectedFrom: autocorrectedFrom || '' };
+        const result = { prompt: p, answer: raw, tierKey, pts, basePts, streakBonus, streak: state.streak, verified: !!tierKey, timedOut, skipped, autocorrectedFrom: autocorrectedFrom || '' };
         state.results.push(result);
 
         scoreVal.textContent = String(state.score);
@@ -43193,9 +43278,10 @@
             smelvin: 'Proper deep cut. Respect.',
             oiam: 'Nobody else said it. Top-tier niche pull.',
           }[result.tierKey] || '';
-          revealNote.textContent = result.autocorrectedFrom
+          const bonus = result.streakBonus > 0 ? (' Streak bonus +' + result.streakBonus + ' (streak ' + result.streak + ').') : '';
+          revealNote.textContent = (result.autocorrectedFrom
             ? 'Autocorrected from “' + result.autocorrectedFrom + '”. ' + base
-            : base;
+            : base) + bonus;
         }
 
         renderLadder(result.prompt, result);
@@ -43222,7 +43308,8 @@
 
           const pts = document.createElement('span');
           pts.className = 'tier-pts';
-          pts.textContent = isHit ? (t.pts + ' pts — your answer') : (t.pts + ' pts');
+          const count = (prompt.answers && prompt.answers[t.key]) ? prompt.answers[t.key].length : 0;
+          pts.textContent = (isHit ? (t.pts + ' pts — your answer') : (t.pts + ' pts')) + ' · ' + count.toLocaleString();
 
           row.append(head, pts);
           ladder.appendChild(row);
@@ -43268,11 +43355,14 @@
       }
       // ---- Results ------------------------------------------------------
       function rankFor(total) {
-        if (total >= 700) return { name: 'The Markrillion', note: 'A perfect game. Legendary.' };
-        if (total >= 600) return { name: 'One in a Mark', note: 'Certified niche. Nobody else stood a chance.' };
-        if (total >= 450) return { name: 'Smelvin Supreme', note: 'Deep cuts all game long.' };
-        if (total >= 300) return { name: 'Honorary Josh Kim', note: 'Solid pulls from start to finish.' };
-        if (total >= 150) return { name: 'Josh Jenkins Certified', note: 'A couple of deep cuts in there.' };
+        const max = ROUNDS * 100;
+        const pct = max > 0 ? total / max : 0;
+        const allLegendary = state.results.length === ROUNDS && state.results.every(r => r && r.tierKey === 'oiam');
+        if (allLegendary || total >= max) return { name: 'The Markrillion', note: 'A perfect game. Legendary.' };
+        if (pct >= 0.85) return { name: 'One in a Mark', note: 'Certified niche. Nobody else stood a chance.' };
+        if (pct >= 0.64) return { name: 'Smelvin Supreme', note: 'Deep cuts all game long.' };
+        if (pct >= 0.43) return { name: 'Honorary Josh Kim', note: 'Solid pulls from start to finish.' };
+        if (pct >= 0.21) return { name: 'Josh Jenkins Certified', note: 'A couple of deep cuts in there.' };
         return { name: 'Certified Jayden', note: 'Safe answers, brave attempt.' };
       }
 
@@ -43280,21 +43370,27 @@
         stopTimer();
         state.locked = true;
         const total = state.score;
+        const max = ROUNDS * 100;
         const rank = rankFor(total);
+        const mode = MODES[state.mode] || MODES.classic;
+        best = Number(load(bestKeyFor(state.mode))) || 0;
         const isBest = total > best;
-        if (isBest) { best = total; store(BEST_KEY, String(best)); }
+        if (isBest) { best = total; store(bestKeyFor(state.mode), String(best)); }
         bestPill.textContent = String(best);
 
         finalScore.textContent = '0';
+        if (finalMax) finalMax.textContent = ' / ' + max;
+        if (reviewLabel) reviewLabel.textContent = 'Your ' + ROUNDS + ' answers';
         countUp(finalScore, total);
         rankName.textContent = rank.name;
         rankNote.textContent = rank.note;
-        bestLine.textContent = isBest ? 'New personal best!' : 'Personal best: ' + best + ' pts';
+        const modeLabel = mode.daily ? ('Daily ' + todayKey()) : mode.label;
+        bestLine.textContent = (isBest ? 'New personal best!' : 'Personal best: ' + best + ' pts') + ' \u00b7 ' + modeLabel;
 
         renderCounts();
         renderReview();
         showScreen('result');
-        if (total >= 450) confetti();
+        if (total >= Math.round(max * 0.64)) confetti();
         Sound.fanfare();
       }
 
@@ -43382,16 +43478,47 @@
       }
 
       // ---- Share / toast ------------------------------------------------
-      async function shareResult() {
+      function buildShareText() {
+        const mode = MODES[state.mode] || MODES.classic;
+        const max = ROUNDS * 100;
         const rank = rankFor(state.score);
         const squares = state.results.map(r => r.timedOut ? '\u2b1b' : TIER[r.tierKey].emoji).join('');
-        const text = 'MARKRILLION ' + state.score + '/700 \u2014 ' + rank.name + '\n' + squares +
-          '\nRarest answer wins: ' + location.href;
+        const modeLabel = mode.daily ? ('Daily ' + todayKey()) : mode.label;
+        const rare = state.bestTierIdx >= 0 ? TIERS[state.bestTierIdx].name : 'None';
+        return 'MARKRILLION (' + modeLabel + ') ' + state.score + '/' + max + ' \u2014 ' + rank.name + '\n' +
+          squares + '\nRarest: ' + rare + '\n' + location.href;
+      }
+
+      async function shareResult() {
+        const text = buildShareText();
+        try {
+          if (navigator.share) {
+            await navigator.share({ title: 'Markrillion', text });
+            toast('Shared!');
+            return;
+          }
+        } catch (_) { /* fall through to copy */ }
         try {
           await copyText(text);
           toast('Result copied \u2014 go brag.');
         } catch (_) {
           toast('Could not copy. Screenshot it instead.');
+        }
+      }
+
+      async function copySummary() {
+        const lines = ['MARKRILLION summary', buildShareText(), ''];
+        for (let i = 0; i < state.results.length; i++) {
+          const r = state.results[i];
+          const label = r.timedOut ? 'Missed' : (TIER[r.tierKey] ? TIER[r.tierKey].name : 'Missed');
+          const ans = r.timedOut ? '—' : r.answer;
+          lines.push((i+1) + '. ' + r.prompt.prompt + ' — ' + ans + ' (' + label + ', +' + r.pts + ')');
+        }
+        try {
+          await copyText(lines.join('\n'));
+          toast('Summary copied.');
+        } catch (_) {
+          toast('Could not copy.');
         }
       }
 
@@ -43480,6 +43607,17 @@
       nextBtn.addEventListener('click', () => { Sound.click(); nextRound(); });
       againBtn.addEventListener('click', () => { Sound.click(); startGame(); });
       shareBtn.addEventListener('click', shareResult);
+      copyCardBtn.addEventListener('click', copySummary);
+      modeRow.addEventListener('click', (e) => {
+        const btn = e.target.closest('[data-mode]');
+        if (!btn) return;
+        const mode = btn.dataset.mode;
+        if (!MODES[mode] || mode === state.mode) return;
+        state.mode = mode;
+        store(MODE_KEY, mode);
+        Sound.click();
+        updateModeUI();
+      });
       soundBtn.addEventListener('click', () => {
         state.sound = !state.sound;
         store(SOUND_KEY, state.sound ? 'on' : 'off');
@@ -43499,7 +43637,7 @@
       buildDots();
       bookTotal.textContent = String(PROMPTS.reduce((sum, p) =>
         sum + TIERS.reduce((n, t) => n + p.answers[t.key].length, 0), 0));
-      bestPill.textContent = String(best);
+      updateModeUI();
       updateSoundBtn();
       showScreen('start');
     })();

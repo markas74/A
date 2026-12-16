@@ -1,0 +1,982 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#1e3a5f">
+  <title>Flag Guesser</title>
+  <meta name="description" content="Guess flags from all countries and a historic flags section. Multiple choice.">
+  <style>
+    :root {
+      --bg: #14253d;
+      --bg2: #1f3f66;
+      --panel: rgba(12, 24, 44, 0.72);
+      --card: #f6f8fb;
+      --ink: #182435;
+      --muted: #5a6a7d;
+      --line: rgba(255,255,255,0.14);
+      --good: #1f9d63;
+      --bad: #d95a5a;
+      --accent: #ffd36f;
+      --accent2: #8fd8ff;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      color: #f3f7fb;
+      font-family: "Trebuchet MS", "Segoe UI", system-ui, -apple-system, sans-serif;
+      background:
+        radial-gradient(900px 500px at 15% -5%, rgba(143, 216, 255, 0.28), transparent 65%),
+        radial-gradient(700px 420px at 90% 0%, rgba(255, 211, 111, 0.18), transparent 65%),
+        linear-gradient(180deg, #2a5588 0%, #18365e 45%, #10243f 100%);
+      padding: 18px;
+    }
+    .wrap { max-width: 920px; margin: 0 auto; }
+    .top { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 14px; }
+    .back {
+      color: #e9f4ff; text-decoration: none; font-size: 14px; font-weight: 800;
+      padding: 9px 14px; border-radius: 999px; background: rgba(0,0,0,0.2);
+      border: 1px solid var(--line);
+    }
+    .back:hover { background: rgba(0,0,0,0.32); }
+    .badge {
+      font-size: 12px; font-weight: 800; padding: 8px 12px; border-radius: 999px;
+      background: rgba(0,0,0,0.2); border: 1px solid var(--line); color: #eef6ff;
+    }
+    .hero {
+      position: relative;
+      padding: 26px 22px 20px;
+      border-radius: 20px;
+      border: 1px solid rgba(255,255,255,0.18);
+      background: linear-gradient(180deg, rgba(255,255,255,0.1), rgba(0,0,0,0.08)), rgba(16, 36, 66, 0.45);
+      box-shadow: 0 18px 50px rgba(0,0,0,0.25);
+      margin-bottom: 16px;
+      overflow: hidden;
+    }
+    .hero-flags {
+      position: absolute; right: 18px; top: 14px; font-size: 28px; opacity: 0.25;
+      letter-spacing: 6px; line-height: 1.4; text-align: right; pointer-events: none;
+      user-select: none;
+    }
+    .kicker { margin: 0 0 6px; font-size: 12px; font-weight: 900; letter-spacing: .18em; text-transform: uppercase; color: #d9edff; }
+    h1 { margin: 0; font-size: clamp(30px, 6vw, 52px); line-height: 1.05; letter-spacing: -0.02em; }
+    .lead { margin: 10px 0 0; max-width: 700px; color: #e7f1fb; font-size: 16px; line-height: 1.55; }
+    .panel {
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: 18px;
+      padding: 16px;
+      box-shadow: 0 14px 35px rgba(0,0,0,0.2);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+    }
+    .setup { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; align-items: end; }
+    .field label { display: block; font-size: 11px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: #d7e9f8; margin-bottom: 6px; }
+    select, .btn { font: inherit; }
+    select {
+      width: 100%; padding: 12px; border-radius: 12px; border: 1px solid rgba(255,255,255,0.22);
+      background: rgba(255,255,255,0.96); color: #18324a; font-weight: 700;
+    }
+    .btn {
+      border: 0; border-radius: 12px; padding: 13px 16px; font-weight: 900; cursor: pointer;
+      transition: transform .12s ease, filter .12s ease;
+    }
+    .btn:hover { transform: translateY(-1px); filter: brightness(1.02); }
+    .btn:active { transform: translateY(0); }
+    .btn.primary { background: linear-gradient(180deg, #ffe28f, #f4c85a); color: #2f2508; box-shadow: 0 8px 20px rgba(0,0,0,0.18); }
+    .btn.secondary { background: rgba(255,255,255,0.12); color: #fff; border: 1px solid rgba(255,255,255,0.22); }
+    .btn.full { width: 100%; }
+    .stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; margin-top: 14px; }
+    .stat { background: rgba(0,0,0,0.18); border: 1px solid rgba(255,255,255,0.1); border-radius: 14px; padding: 12px 14px; }
+    .stat .label { font-size: 11px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: #d3e6f6; }
+    .stat .value { margin-top: 4px; font-size: 26px; font-weight: 900; color: #fff; }
+    .stat .value.good { color: #a8efc8; }
+    .stat .value.gold { color: #ffe28f; }
+    .game { margin-top: 16px; }
+    .q-meta { display: flex; justify-content: space-between; gap: 10px; align-items: center; margin-bottom: 10px; flex-wrap: wrap; }
+    .q-count { font-size: 13px; font-weight: 800; color: #e7f3fc; }
+    .section-pill { font-size: 11px; font-weight: 900; letter-spacing: .06em; text-transform: uppercase; padding: 6px 10px; border-radius: 999px; background: rgba(143,216,255,0.16); color: #cfeeff; border: 1px solid rgba(143,216,255,0.2); }
+    .section-pill.historic { background: rgba(255,211,111,0.16); color: #ffe9ad; border-color: rgba(255,211,111,0.22); }
+    .progress { height: 10px; background: rgba(0,0,0,0.22); border-radius: 999px; overflow: hidden; border: 1px solid rgba(255,255,255,0.1); margin-bottom: 14px; }
+    .progress-fill { height: 100%; width: 0%; background: linear-gradient(90deg, #8fd8ff, #ffe28f); transition: width .25s ease; }
+    .question-card { background: var(--card); color: var(--ink); border-radius: 18px; padding: 22px; box-shadow: 0 14px 34px rgba(0,0,0,0.2); }
+    .q-kicker { font-size: 11px; font-weight: 900; letter-spacing: .14em; text-transform: uppercase; color: #3a6a96; margin: 0 0 8px; }
+    .flag-display {
+      display: flex; align-items: center; justify-content: center;
+      min-height: 170px; margin: 6px 0 10px; border-radius: 16px;
+      background: linear-gradient(180deg, #edf3f9, #dfe9f3);
+      border: 1px solid #d3dce7; padding: 16px; overflow: hidden;
+    }
+    .flag-emoji {
+      font-size: clamp(88px, 18vw, 140px); line-height: 1;
+      filter: drop-shadow(0 8px 18px rgba(0,0,0,0.18));
+      font-family: "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif;
+    }
+    .flag-svg-wrap { width: min(320px, 90%); aspect-ratio: 3 / 2; filter: drop-shadow(0 8px 18px rgba(0,0,0,0.18)); }
+    .flag-svg-wrap svg { width: 100%; height: 100%; display: block; border-radius: 4px; }
+    .flag-note { margin: 0 0 14px; font-size: 13px; color: #5a6a7d; text-align: center; min-height: 18px; }
+    .question { margin: 0 0 18px; font-size: clamp(20px, 3.5vw, 30px); line-height: 1.2; letter-spacing: -0.01em; text-align: center; }
+    .answers { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .answer {
+      display: flex; gap: 12px; align-items: flex-start; text-align: left;
+      padding: 14px; border-radius: 14px; border: 2px solid #d6e0ea; background: #fff;
+      color: #18324a; font: inherit; font-weight: 700; cursor: pointer; min-height: 60px;
+    }
+    .answer:hover:not([disabled]) { border-color: #8eb8de; background: #f3f9ff; transform: translateY(-1px); }
+    .answer[disabled] { cursor: default; }
+    .letter { flex: 0 0 30px; height: 30px; border-radius: 8px; display: grid; place-items: center; background: #e7eef5; color: #345a7a; font-size: 13px; font-weight: 900; }
+    .answer.correct { border-color: #2ca862; background: #ebfbf1; }
+    .answer.correct .letter { background: #2ca862; color: #fff; }
+    .answer.wrong { border-color: #de6a66; background: #fff1f0; }
+    .answer.wrong .letter { background: #de6a66; color: #fff; }
+    .answer.dim { opacity: .65; }
+    .feedback { min-height: 28px; margin-top: 14px; font-size: 15px; font-weight: 800; color: #55697d; }
+    .feedback.good { color: #1f7f4a; }
+    .feedback.bad { color: #c84a46; }
+    .actions { display: flex; gap: 10px; margin-top: 14px; flex-wrap: wrap; }
+    .actions .btn { min-width: 150px; }
+    .result { display: none; margin-top: 16px; }
+    .result.show { display: block; }
+    .result-card { background: var(--card); color: var(--ink); border-radius: 18px; padding: 28px 22px; box-shadow: 0 14px 34px rgba(0,0,0,0.2); text-align: center; }
+    .result-card h2 { margin: 0; font-size: 30px; }
+    .score-big { font-size: 56px; font-weight: 900; line-height: 1; color: #d49b1e; margin: 10px 0; }
+    .result-card p { color: var(--muted); font-size: 16px; line-height: 1.55; margin: 10px 0 0; }
+    .result-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin: 18px 0; text-align: center; }
+    .mini { background: #eef4f8; border-radius: 12px; padding: 12px; }
+    .mini .label { font-size: 11px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: #5f7285; }
+    .mini .value { font-size: 24px; font-weight: 900; color: #18324a; margin-top: 4px; }
+    .small-note { margin-top: 14px; color: #dcecf8; font-size: 13px; text-align: center; }
+    @media (max-width: 800px) { .setup { grid-template-columns: 1fr 1fr; } .stats { grid-template-columns: 1fr 1fr; } }
+    @media (max-width: 640px) {
+      .answers { grid-template-columns: 1fr; }
+      .setup { grid-template-columns: 1fr; }
+      .hero { padding: 22px 16px; }
+      .hero-flags { display: none; }
+      .result-grid { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="top">
+      <a class="back" href="../../">← Back to Arcade</a>
+      <div class="badge" id="bankBadge">🏳️ Loading flags...</div>
+    </div>
+
+    <div class="hero">
+      <div class="hero-flags" aria-hidden="true">🇫🇷 🇯🇵 🇧🇷<br>🇰🇪 🇨🇦 🇮🇳</div>
+      <p class="kicker">Geography quiz</p>
+      <h1>🚩 Flag Guesser</h1>
+      <p class="lead">Name the flag, pick the right country. Play through flags from around the world, or switch to the historic flags section to test the flags of the past.</p>
+    </div>
+
+    <div class="panel">
+      <div class="setup">
+        <div class="field">
+          <label for="mode">Mode</label>
+          <select id="mode">
+            <option value="world">World Flags</option>
+            <option value="historic">Historic Flags</option>
+            <option value="mixed">Mixed (Both)</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="count">Questions</label>
+          <select id="count">
+            <option value="10">10</option>
+            <option value="20" selected>20</option>
+            <option value="30">30</option>
+            <option value="50">50</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="scope">World pool</label>
+          <select id="scope">
+            <option value="all" selected>All countries</option>
+            <option value="popular">Well-known mix</option>
+          </select>
+        </div>
+        <button class="btn primary full" id="startBtn" type="button">Start / Restart</button>
+      </div>
+
+      <div class="stats">
+        <div class="stat"><div class="label">Score</div><div class="value gold" id="score">0</div></div>
+        <div class="stat"><div class="label">Streak</div><div class="value good" id="streak">0</div></div>
+        <div class="stat"><div class="label">Correct</div><div class="value" id="correct">0 / 0</div></div>
+        <div class="stat"><div class="label">Best streak</div><div class="value" id="best">0</div></div>
+      </div>
+
+      <div class="game" id="game">
+        <div class="q-meta">
+          <div class="q-count" id="qCount">Question 1 of 20</div>
+          <div class="section-pill" id="sectionPill">World flag</div>
+        </div>
+        <div class="progress"><div class="progress-fill" id="progressFill"></div></div>
+
+        <div class="question-card">
+          <p class="q-kicker" id="qKicker">Which country is this?</p>
+          <div class="flag-display" id="flagDisplay">
+            <span class="flag-emoji" id="flagEmoji">🏳️</span>
+          </div>
+          <p class="flag-note" id="flagNote"></p>
+          <p class="question" id="questionText">Which country does this flag belong to?</p>
+          <div class="answers" id="answers"></div>
+          <div class="feedback" id="feedback"></div>
+          <div class="actions">
+            <button class="btn primary" id="nextBtn" type="button" disabled>Next Flag</button>
+            <button class="btn secondary" id="restartBtn" type="button">Restart</button>
+          </div>
+        </div>
+
+        <div class="result" id="result">
+          <div class="result-card">
+            <h2 id="resultTitle">Full time!</h2>
+            <div class="score-big" id="resultScore">0 / 0</div>
+            <p id="resultMsg"></p>
+            <div class="result-grid">
+              <div class="mini"><div class="label">Accuracy</div><div class="value" id="resultAcc">0%</div></div>
+              <div class="mini"><div class="label">Best Streak</div><div class="value" id="resultBest">0</div></div>
+              <div class="mini"><div class="label">Mode</div><div class="value" id="resultMode" style="font-size:18px;line-height:1.3;margin-top:8px">World</div></div>
+            </div>
+            <button class="btn primary" id="playAgainBtn" type="button">Play Again</button>
+          </div>
+        </div>
+      </div>
+    </div>
+    <p class="small-note">Tip: "World Flags" uses flag emojis for countries around the globe. "Historic Flags" shows flags that are no longer in official use.</p>
+  </div>
+<script>
+(() => {
+  'use strict';
+
+  // --- World flags: [name, ISO 3166-1 alpha-2 code] ---
+  // Broad set covering UN members + widely recognized states/territories commonly shown in flag quizzes.
+  const WORLD = [
+    ["Afghanistan","AF"],["Albania","AL"],["Algeria","DZ"],["Andorra","AD"],["Angola","AO"],
+    ["Antigua and Barbuda","AG"],["Argentina","AR"],["Armenia","AM"],["Australia","AU"],["Austria","AT"],
+    ["Azerbaijan","AZ"],["Bahamas","BS"],["Bahrain","BH"],["Bangladesh","BD"],["Barbados","BB"],
+    ["Belarus","BY"],["Belgium","BE"],["Belize","BZ"],["Benin","BJ"],["Bhutan","BT"],
+    ["Bolivia","BO"],["Bosnia and Herzegovina","BA"],["Botswana","BW"],["Brazil","BR"],["Brunei","BN"],
+    ["Bulgaria","BG"],["Burkina Faso","BF"],["Burundi","BI"],["Cabo Verde","CV"],["Cambodia","KH"],
+    ["Cameroon","CM"],["Canada","CA"],["Central African Republic","CF"],["Chad","TD"],["Chile","CL"],
+    ["China","CN"],["Colombia","CO"],["Comoros","KM"],["Congo (Congo-Brazzaville)","CG"],["Costa Rica","CR"],
+    ["Côte d'Ivoire","CI"],["Croatia","HR"],["Cuba","CU"],["Cyprus","CY"],["Czechia","CZ"],
+    ["Democratic Republic of the Congo","CD"],["Denmark","DK"],["Djibouti","DJ"],["Dominica","DM"],["Dominican Republic","DO"],
+    ["Ecuador","EC"],["Egypt","EG"],["El Salvador","SV"],["Equatorial Guinea","GQ"],["Eritrea","ER"],
+    ["Estonia","EE"],["Eswatini","SZ"],["Ethiopia","ET"],["Fiji","FJ"],["Finland","FI"],
+    ["France","FR"],["Gabon","GA"],["Gambia","GM"],["Georgia","GE"],["Germany","DE"],
+    ["Ghana","GH"],["Greece","GR"],["Grenada","GD"],["Guatemala","GT"],["Guinea","GN"],
+    ["Guinea-Bissau","GW"],["Guyana","GY"],["Haiti","HT"],["Honduras","HN"],["Hungary","HU"],
+    ["Iceland","IS"],["India","IN"],["Indonesia","ID"],["Iran","IR"],["Iraq","IQ"],
+    ["Ireland","IE"],["Israel","IL"],["Italy","IT"],["Jamaica","JM"],["Japan","JP"],
+    ["Jordan","JO"],["Kazakhstan","KZ"],["Kenya","KE"],["Kiribati","KI"],["Kosovo","XK"],
+    ["Kuwait","KW"],["Kyrgyzstan","KG"],["Laos","LA"],["Latvia","LV"],["Lebanon","LB"],
+    ["Lesotho","LS"],["Liberia","LR"],["Libya","LY"],["Liechtenstein","LI"],["Lithuania","LT"],
+    ["Luxembourg","LU"],["Madagascar","MG"],["Malawi","MW"],["Malaysia","MY"],["Maldives","MV"],
+    ["Mali","ML"],["Malta","MT"],["Marshall Islands","MH"],["Mauritania","MR"],["Mauritius","MU"],
+    ["Mexico","MX"],["Micronesia","FM"],["Moldova","MD"],["Monaco","MC"],["Mongolia","MN"],
+    ["Montenegro","ME"],["Morocco","MA"],["Mozambique","MZ"],["Myanmar","MM"],["Namibia","NA"],
+    ["Nauru","NR"],["Nepal","NP"],["Netherlands","NL"],["New Zealand","NZ"],["Nicaragua","NI"],
+    ["Niger","NE"],["Nigeria","NG"],["North Korea","KP"],["North Macedonia","MK"],["Norway","NO"],
+    ["Oman","OM"],["Pakistan","PK"],["Palau","PW"],["Palestine","PS"],["Panama","PA"],
+    ["Papua New Guinea","PG"],["Paraguay","PY"],["Peru","PE"],["Philippines","PH"],["Poland","PL"],
+    ["Portugal","PT"],["Qatar","QA"],["Romania","RO"],["Russia","RU"],["Rwanda","RW"],
+    ["Saint Kitts and Nevis","KN"],["Saint Lucia","LC"],["Saint Vincent and the Grenadines","VC"],["Samoa","WS"],["San Marino","SM"],
+    ["São Tomé and Príncipe","ST"],["Saudi Arabia","SA"],["Senegal","SN"],["Serbia","RS"],["Seychelles","SC"],
+    ["Sierra Leone","SL"],["Singapore","SG"],["Slovakia","SK"],["Slovenia","SI"],["Solomon Islands","SB"],
+    ["Somalia","SO"],["South Africa","ZA"],["South Korea","KR"],["South Sudan","SS"],["Spain","ES"],
+    ["Sri Lanka","LK"],["Sudan","SD"],["Suriname","SR"],["Sweden","SE"],["Switzerland","CH"],
+    ["Syria","SY"],["Taiwan","TW"],["Tajikistan","TJ"],["Tanzania","TZ"],["Thailand","TH"],
+    ["Timor-Leste","TL"],["Togo","TG"],["Tonga","TO"],["Trinidad and Tobago","TT"],["Tunisia","TN"],
+    ["Turkey","TR"],["Turkmenistan","TM"],["Tuvalu","TV"],["Uganda","UG"],["Ukraine","UA"],
+    ["United Arab Emirates","AE"],["United Kingdom","GB"],["United States","US"],["Uruguay","UY"],["Uzbekistan","UZ"],
+    ["Vanuatu","VU"],["Vatican City","VA"],["Venezuela","VE"],["Vietnam","VN"],["Yemen","YE"],
+    ["Zambia","ZM"],["Zimbabwe","ZW"],
+    // Common territories/regions often included in flag quizzes
+    ["Hong Kong","HK"],["Macau","MO"],["Puerto Rico","PR"],["Greenland","GL"],["Bermuda","BM"],
+    ["Cayman Islands","KY"],["French Polynesia","PF"],["Guam","GU"],["Faroe Islands","FO"],["Gibraltar","GI"]
+  ];
+
+  // A "well-known" subset for an easier mix
+  const POPULAR_CODES = new Set([
+    "AR","AU","AT","BE","BR","CA","CL","CN","CO","HR","CU","CZ","DK","EG","FI","FR","DE","GR",
+    "HU","IS","IN","ID","IR","IE","IL","IT","JM","JP","KE","KR","MX","MA","NL","NZ","NG","NO",
+    "PK","PE","PH","PL","PT","QA","RO","RU","SA","ZA","ES","SE","CH","TH","TR","UA","AE","GB",
+    "US","UY","VN","KE","GH","ET","MY","SG","TW","HK"
+  ]);
+
+  function codeToEmoji(code) {
+    // Regional indicator symbols
+    if (!code || code.length !== 2) return "🏳️";
+    const up = code.toUpperCase();
+    // XK (Kosovo) doesn't have a standard regional indicator emoji everywhere; use a fallback
+    if (up === "XK") return "🇽🇰";
+    const a = 0x1F1E6;
+    const A = "A".charCodeAt(0);
+    return String.fromCodePoint(a + (up.charCodeAt(0) - A), a + (up.charCodeAt(1) - A));
+  }
+
+  const worldItems = WORLD.map(([name, code]) => ({
+    name,
+    code,
+    emoji: codeToEmoji(code),
+    type: 'world',
+    note: ''
+  }));
+
+  const popularItems = worldItems.filter(x => POPULAR_CODES.has(x.code));
+  // --- Historic flags: rendered as inline SVG so they work everywhere (no external images) ---
+  function svgWrap(inner, ariaLabel) {
+    return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 3 2" role="img" aria-label="${esc(ariaLabel)}">${inner}</svg>`;
+  }
+
+  const HISTORIC = [
+    {
+      name: "Soviet Union (USSR)",
+      note: "1955–1991",
+      svg: svgWrap(`
+        <rect width="3" height="2" fill="#CC0000"/>
+        <g fill="#FFD700" transform="translate(0.33,0.34) scale(0.012)">
+          <path d="M34.6 2.7l5.2 16h16.8l-13.6 9.9 5.2 16-13.6-9.9-13.6 9.9 5.2-16L12.6 18.7h16.8z"/>
+          <path d="M66 12a18 18 0 1 0 0 36 15 15 0 1 1 0-36z" transform="translate(10,0)"/>
+          <path d="M84 15l9 15-9 15-4-2 8-13-8-13z"/>
+        </g>
+      `, "Flag of the Soviet Union")
+    },
+    {
+      name: "East Germany (GDR)",
+      note: "1959–1990",
+      svg: svgWrap(`
+        <rect width="3" height="2" fill="#DD0000"/>
+        <rect width="3" height="0.666" y="0" fill="#000"/>
+        <rect width="3" height="0.666" y="1.334" fill="#FFCE00"/>
+        <g transform="translate(1.5,1) scale(0.25)" fill="none" stroke="#D4A000" stroke-width="0.08">
+          <circle r="0.95"/>
+          <path d="M-0.95 0h1.9M0-0.95v1.9" stroke-width="0.05"/>
+        </g>
+        <g transform="translate(1.5,1) scale(0.22)" fill="#D4A000">
+          <path d="M-0.55 0.65h1.1v0.12h-1.1z"/>
+          <path d="M0-0.85a0.55 0.55 0 0 0-0.55 0.55c0 .35.25.6.55.95.3-.35.55-.6.55-.95A0.55 0.55 0 0 0 0-0.85z"/>
+          <path d="M-0.85 0.1h0.35l0.5 0.55 0.5-0.55h0.35l-0.65 0.72H-0.2z"/>
+        </g>
+      `, "Flag of East Germany")
+    },
+    {
+      name: "Yugoslavia (SFRY)",
+      note: "1946–1992",
+      svg: svgWrap(`
+        <rect width="3" height="2" fill="#0C4076"/>
+        <rect width="3" height="0.666" y="0" fill="#003893"/>
+        <rect width="3" height="0.666" y="0.666" fill="#FFFFFF"/>
+        <rect width="3" height="0.666" y="1.334" fill="#DE0000"/>
+        <g transform="translate(1.5,1)">
+          <path fill="#DE0000" stroke="#FCD115" stroke-width="0.03" d="M0-0.46l0.11 0.22 0.24 0.04-0.18 0.17 0.04 0.24L0 0.09l-0.21 0.12 0.04-0.24-0.18-0.17 0.24-0.04z"/>
+          <path fill="none" stroke="#FCD115" stroke-width="0.035" d="M-0.46 0.05l0.16-0.25 0.30-0.10 0.30 0.10 0.16 0.25-0.16 0.25-0.30 0.10-0.30-0.10z"/>
+        </g>
+      `, "Flag of Yugoslavia")
+    },
+    {
+      name: "Czechoslovakia",
+      note: "1920–1992",
+      svg: svgWrap(`
+        <rect width="3" height="2" fill="#D7141A"/>
+        <rect width="3" height="1" y="0" fill="#FFFFFF"/>
+        <polygon points="0,0 1.5,1 0,2" fill="#11457E"/>
+      `, "Flag of Czechoslovakia")
+    },
+    {
+      name: "South Vietnam",
+      note: "1948–1975",
+      svg: svgWrap(`
+        <rect width="3" height="2" fill="#FFFF00"/>
+        <g transform="translate(1.5,1) scale(0.45)" fill="#DA251D">
+          <g id="svs">
+            <rect x="-0.06" y="-0.75" width="0.12" height="1.5" rx="0.02"/>
+            <rect x="-0.06" y="-0.75" width="0.12" height="1.5" rx="0.02" transform="rotate(72)"/>
+            <rect x="-0.06" y="-0.75" width="0.12" height="1.5" rx="0.02" transform="rotate(144)"/>
+          </g>
+        </g>
+      `, "Flag of South Vietnam")
+    },
+    {
+      name: "South Yemen",
+      note: "1967–1990",
+      svg: svgWrap(`
+        <rect width="3" height="2" fill="#000"/>
+        <rect width="3" height="0.666" y="0" fill="#CE1126"/>
+        <rect width="3" height="0.666" y="0.666" fill="#FFFFFF"/>
+        <rect width="3" height="0.666" y="1.334" fill="#000000"/>
+        <polygon points="0,0 1.0,1 0,2" fill="#80C9FF"/>
+        <g transform="translate(0.38,1) scale(0.16)" fill="#CE1126">
+          <polygon points="0,-1 0.22,-0.31 0.95,-0.31 0.36,0.12 0.59,0.81 0,0.38 -0.59,0.81 -0.36,0.12 -0.95,-0.31 -0.22,-0.31"/>
+        </g>
+      `, "Flag of South Yemen")
+    },
+    {
+      name: "Zaire",
+      note: "1971–1997",
+      svg: svgWrap(`
+        <rect width="3" height="2" fill="#6ABD51"/>
+        <circle cx="1.2" cy="0.85" r="0.45" fill="#FFE000"/>
+        <g transform="translate(1.2,0.85)">
+          <path d="M-0.18 0.38c0.2-0.1 0.22-0.28 0.1-0.45l0.36-0.15c-0.05 0.2 0.02 0.3 0.2 0.35l-0.05 0.12c-0.2-0.08-0.33 0.02-0.38 0.25z" fill="#D52B1E"/>
+          <rect x="-0.28" y="-0.35" width="0.1" height="0.55" rx="0.02" fill="#D52B1E" transform="rotate(-20)"/>
+          <path d="M-0.05 -0.25l0.38 0.1-0.25 0.1z" fill="#F7A600"/>
+          <circle cx="0.32" cy="-0.05" r="0.06" fill="#F7A600"/>
+        </g>
+      `, "Flag of Zaire")
+    },
+    {
+      name: "Rhodesia",
+      note: "1968–1979",
+      svg: svgWrap(`
+        <rect width="3" height="2" fill="#006400"/>
+        <rect width="3" height="0.285" y="0" fill="#006400"/>
+        <rect width="3" height="0.03" y="0.285" fill="#FFF"/>
+        <rect width="3" height="0.285" y="0.315" fill="#FFF"/>
+        <rect width="3" height="0.03" y="0.6" fill="#FFF"/>
+        <rect width="3" height="0.285" y="0.63" fill="#006400"/>
+        <rect width="3" height="0.17" y="0.915" fill="#FFF"/>
+        <rect width="3" height="0.285" y="1.085" fill="#006400"/>
+        <rect width="3" height="0.03" y="1.37" fill="#FFF"/>
+        <rect width="3" height="0.285" y="1.4" fill="#FFF"/>
+        <rect width="3" height="0.03" y="1.685" fill="#FFF"/>
+        <rect width="3" height="0.285" y="1.715" fill="#006400"/>
+        <rect x="0" y="0" width="1.1" height="2" fill="#fff"/>
+        <g transform="translate(0.55,1)">
+          <rect x="-0.36" y="-0.7" width="0.72" height="0.93" fill="#fff" stroke="#1a6a2a" stroke-width="0.02"/>
+          <rect x="-0.36" y="-0.7" width="0.24" height="0.93" fill="#1a6a2a"/>
+          <rect x="-0.12" y="-0.7" width="0.24" height="0.93" fill="#fff"/>
+          <rect x="0.12" y="-0.7" width="0.24" height="0.93" fill="#1a6a2a"/>
+          <path d="M-0.42 0.2h0.84v0.1h-0.84z" fill="#d4a017"/>
+          <path d="M-0.2 0.3h0.4v0.35h-0.4z" fill="#8b5a2b"/>
+          <path d="M-0.3 0.3l0.3-0.25 0.3 0.25z" fill="#6b4226"/>
+        </g>
+      `, "Flag of Rhodesia")
+    },
+    {
+      name: "Prussia",
+      note: "1892–1918 (state flag)",
+      svg: svgWrap(`
+        <rect width="3" height="2" fill="#fff"/>
+        <rect width="0.45" height="2" x="0" fill="#000"/>
+        <rect width="0.45" height="2" x="2.55" fill="#000"/>
+        <g transform="translate(1.5,1)">
+          <ellipse rx="0.48" ry="0.55" fill="#1a1a1a"/>
+          <ellipse rx="0.34" ry="0.42" fill="#2a2a2a"/>
+          <path d="M-0.18-0.2l0.18-0.12 0.18 0.12-0.07 0.22h-0.22z" fill="#d4a017"/>
+          <path d="M-0.32 0.05h0.64v0.1h-0.64z" fill="#d4a017"/>
+          <path d="M-0.22 0.15l-0.08 0.4h0.6l-0.08-0.4z" fill="#d4a017"/>
+          <circle cy="-0.55" r="0.09" fill="#d4a017"/>
+        </g>
+      `, "Flag of Prussia")
+    },
+    {
+      name: "Roman Empire (SPQR)",
+      note: "Senatus Populusque Romanus",
+      svg: svgWrap(`
+        <rect width="3" height="2" fill="#8B0000"/>
+        <rect x="0.08" y="0.08" width="2.84" height="1.84" fill="none" stroke="#D4AF37" stroke-width="0.05"/>
+        <text x="1.5" y="0.85" font-family="Georgia,'Times New Roman',serif" font-size="0.55" font-weight="700" fill="#D4AF37" text-anchor="middle">SPQR</text>
+        <g transform="translate(1.5,1.35)" fill="#D4AF37">
+          <path d="M-0.08 0.35h0.16v-0.18h0.38v-0.1h-0.38v-0.08h0.32v-0.1h-0.32v-0.36h-0.16v0.36h-0.32v0.1h0.32v0.08h-0.38v0.1h0.38z"/>
+          <circle cx="0.32" cy="-0.25" r="0.12" fill="none" stroke="#D4AF37" stroke-width="0.04"/>
+          <circle cx="-0.32" cy="-0.25" r="0.12" fill="none" stroke="#D4AF37" stroke-width="0.04"/>
+        </g>
+      `, "Standard of the Roman Empire (SPQR)")
+    },
+    {
+      name: "Byzantine Empire",
+      note: "Palaiologos dynasty (c. 1350)",
+      svg: svgWrap(`
+        <rect width="3" height="2" fill="#7A1212"/>
+        <g fill="#D4AF37">
+          <g transform="translate(0.95,0.72)">
+            <rect x="-0.07" y="-0.45" width="0.14" height="0.9" rx="0.01"/>
+            <rect x="-0.32" y="-0.2" width="0.64" height="0.14" rx="0.01"/>
+            <rect x="-0.22" y="0.12" width="0.44" height="0.1" rx="0.01"/>
+          </g>
+          <g transform="translate(2.05,0.72)">
+            <rect x="-0.07" y="-0.45" width="0.14" height="0.9" rx="0.01"/>
+            <rect x="-0.32" y="-0.2" width="0.64" height="0.14" rx="0.01"/>
+            <rect x="-0.22" y="0.12" width="0.44" height="0.1" rx="0.01"/>
+          </g>
+          <g transform="translate(0.75,1.45)">
+            <rect x="-0.05" y="-0.32" width="0.1" height="0.64" rx="0.01"/>
+            <rect x="-0.23" y="-0.14" width="0.46" height="0.1" rx="0.01"/>
+            <rect x="-0.16" y="0.08" width="0.32" height="0.07" rx="0.01"/>
+          </g>
+          <g transform="translate(2.25,1.45)">
+            <rect x="-0.05" y="-0.32" width="0.1" height="0.64" rx="0.01"/>
+            <rect x="-0.23" y="-0.14" width="0.46" height="0.1" rx="0.01"/>
+            <rect x="-0.16" y="0.08" width="0.32" height="0.07" rx="0.01"/>
+          </g>
+          <text x="1.5" y="1.1" font-family="Georgia,serif" font-size="0.42" font-weight="700" fill="#D4AF37" text-anchor="middle">B</text>
+        </g>
+      `, "Flag of the Byzantine Empire")
+    },
+    {
+      name: "Ottoman Empire",
+      note: "1844–1922",
+      svg: svgWrap(`
+        <rect width="3" height="2" fill="#E30A17"/>
+        <circle cx="1.15" cy="1" r="0.55" fill="#fff"/>
+        <circle cx="1.3" cy="1" r="0.44" fill="#E30A17"/>
+        <g transform="translate(1.72,1) rotate(-15) scale(0.28)" fill="#fff">
+          <polygon points="0,-1 0.22,-0.31 0.95,-0.31 0.36,0.12 0.59,0.81 0,0.38 -0.59,0.81 -0.36,0.12 -0.95,-0.31 -0.22,-0.31"/>
+        </g>
+      `, "Flag of the Ottoman Empire")
+    },
+    {
+      name: "Austro-Hungarian Empire",
+      note: "1867–1918 (civil ensign)",
+      svg: svgWrap(`
+        <rect width="3" height="1" y="0" fill="#C8102E"/>
+        <rect width="3" height="0.5" y="0.5" fill="#FFFFFF"/>
+        <rect width="3" height="0.5" y="1" fill="#C8102E"/>
+        <rect width="3" height="1" y="1" fill="#00843D"/>
+        <rect width="3" height="0.333" y="1.333" fill="#C8102E"/>
+        <rect width="3" height="0.334" y="1.0" fill="#FFFFFF"/>
+        <rect width="3" height="0.333" y="0.666" fill="#00843D"/>
+        <g transform="translate(1.5,1)">
+          <path d="M-0.55-0.55h0.5v1.1h-0.5z" fill="#C8102E" opacity="0.95"/>
+          <path d="M-0.05-0.55h1.1v0.366h-1.1z" fill="#C8102E"/>
+          <path d="M-0.05-0.184h1.1v0.368h-1.1z" fill="#fff"/>
+          <path d="M-0.05 0.184h1.1v0.366h-1.1z" fill="#00843D"/>
+          <rect x="-0.56" y="-0.56" width="1.62" height="1.12" fill="none" stroke="#D4AF37" stroke-width="0.04"/>
+        </g>
+      `, "Civil ensign of Austria-Hungary")
+    },
+    {
+      name: "Russian Empire",
+      note: "1858–1917",
+      svg: svgWrap(`
+        <rect width="3" height="2" fill="#D52B1E"/>
+        <rect width="3" height="0.666" y="0" fill="#000000"/>
+        <rect width="3" height="0.666" y="0.666" fill="#FFD700"/>
+        <rect width="3" height="0.668" y="1.332" fill="#FFFFFF"/>
+        <rect width="3" height="0.666" y="0" fill="#FFFFFF"/>
+        <rect width="3" height="0.666" y="0.666" fill="#0039A6"/>
+        <rect width="3" height="0.668" y="1.332" fill="#D52B1E"/>
+      `, "Flag of the Russian Empire")
+    },
+    {
+      name: "Manchukuo",
+      note: "1932–1945",
+      svg: svgWrap(`
+        <rect width="3" height="2" fill="#FFC500"/>
+        <rect width="0.9" height="1" x="0" y="0" fill="#DE2110"/>
+        <rect width="0.45" height="0.5" x="0.45" y="0" fill="#0039A6"/>
+        <rect width="0.45" height="0.5" x="0" y="0.5" fill="#FFFFFF"/>
+        <rect width="0.45" height="0.5" x="0.45" y="0.5" fill="#000000"/>
+      `, "Flag of Manchukuo")
+    },
+    {
+      name: "Tibet",
+      note: "1914–1951 (snow lion flag)",
+      svg: svgWrap(`
+        <rect width="3" height="2" fill="#F4E202"/>
+        <polygon points="0,0 2.2,0 0,1.5" fill="#1a1a1a"/>
+        <polygon points="0,2 0,0.5 2.4,2" fill="#1a6a3a"/>
+        <polygon points="3,0 0.9,0 3,1.4" fill="#DA251D"/>
+        <polygon points="3,2 3,0.6 0.8,2" fill="#1a4aa0"/>
+        <g transform="translate(1.5,1.05)">
+          <circle r="0.52" fill="#fff" opacity="0.15"/>
+          <circle r="0.42" fill="#F4B400"/>
+          <circle r="0.32" fill="#1a4aa0"/>
+          <circle r="0.2" fill="#DA251D"/>
+          <circle r="0.08" fill="#F4E202"/>
+          <g fill="#F4E202">
+            <circle cx="0" cy="-0.62" r="0.07"/><circle cx="0.36" cy="-0.5" r="0.07"/>
+            <circle cx="0.6" cy="-0.2" r="0.07"/><circle cx="0.6" cy="0.2" r="0.07"/>
+            <circle cx="0.36" cy="0.5" r="0.07"/><circle cx="0" cy="0.62" r="0.07"/>
+            <circle cx="-0.36" cy="0.5" r="0.07"/><circle cx="-0.6" cy="0.2" r="0.07"/>
+            <circle cx="-0.6" cy="-0.2" r="0.07"/><circle cx="-0.36" cy="-0.5" r="0.07"/>
+          </g>
+        </g>
+        <g transform="translate(0.55,1.35)" fill="#F4F0D8">
+          <path d="M-0.15 0.25c0.05-0.2 0.02-0.4 0.15-0.55 0.15 0.1 0.25 0.3 0.2 0.55z"/>
+          <circle cx="0.05" cy="-0.35" r="0.12"/>
+          <path d="M-0.08-0.3l-0.15 0.08 0.1 0.05z"/>
+        </g>
+        <g transform="translate(2.45,1.35) scale(-1,1)" fill="#F4F0D8">
+          <path d="M-0.15 0.25c0.05-0.2 0.02-0.4 0.15-0.55 0.15 0.1 0.25 0.3 0.2 0.55z"/>
+          <circle cx="0.05" cy="-0.35" r="0.12"/>
+          <path d="M-0.08-0.3l-0.15 0.08 0.1 0.05z"/>
+        </g>
+      `, "Flag of Tibet")
+    },
+    {
+      name: "Kingdom of Hawaii",
+      note: "1816–1893",
+      svg: svgWrap(`
+        <rect width="3" height="2" fill="#fff"/>
+        <rect width="3" height="0.25" y="0" fill="#BF0A30"/>
+        <rect width="3" height="0.25" y="0.25" fill="#FFFFFF"/>
+        <rect width="3" height="0.25" y="0.5" fill="#002868"/>
+        <rect width="3" height="0.25" y="0.75" fill="#FFFFFF"/>
+        <rect width="3" height="0.25" y="1.0" fill="#BF0A30"/>
+        <rect width="3" height="0.25" y="1.25" fill="#FFFFFF"/>
+        <rect width="3" height="0.25" y="1.5" fill="#002868"/>
+        <rect width="3" height="0.25" y="1.75" fill="#FFFFFF"/>
+        <rect width="1.2" height="1.0" x="0" y="0" fill="#012169"/>
+        <g>
+          <line x1="0" y1="0" x2="1.2" y2="1" stroke="#FFF" stroke-width="0.2"/>
+          <line x1="1.2" y1="0" x2="0" y2="1" stroke="#FFF" stroke-width="0.2"/>
+          <line x1="0" y1="0" x2="1.2" y2="1" stroke="#C8102E" stroke-width="0.12"/>
+          <line x1="1.2" y1="0" x2="0" y2="1" stroke="#C8102E" stroke-width="0.12"/>
+          <rect x="0.5" y="0" width="0.2" height="1" fill="#FFF"/>
+          <rect x="0" y="0.4" width="1.2" height="0.2" fill="#FFF"/>
+          <rect x="0.54" y="0" width="0.12" height="1" fill="#C8102E"/>
+          <rect x="0" y="0.44" width="1.2" height="0.12" fill="#C8102E"/>
+        </g>
+      `, "Flag of the Kingdom of Hawaii")
+    },
+    {
+      name: "Confederate States of America",
+      note: "Battle flag (1861–1865)",
+      svg: svgWrap(`
+        <rect width="3" height="2" fill="#C8102E"/>
+        <line x1="0" y1="0" x2="3" y2="2" stroke="#fff" stroke-width="0.32"/>
+        <line x1="3" y1="0" x2="0" y2="2" stroke="#fff" stroke-width="0.32"/>
+        <line x1="0" y1="0" x2="3" y2="2" stroke="#003087" stroke-width="0.22"/>
+        <line x1="3" y1="0" x2="0" y2="2" stroke="#003087" stroke-width="0.22"/>
+        ${[ [0.35,0.25],[0.75,0.5],[1.15,0.75],[1.5,1.0],[1.85,1.25],[2.25,1.5],[2.65,1.75],
+            [2.65,0.25],[2.25,0.5],[1.85,0.75],[1.15,1.25],[0.75,1.5],[0.35,1.75] ].map(([x,y])=>
+          `<g transform="translate(${x},${y}) scale(0.09)" fill="#fff"><polygon points="0,-1 0.22,-0.31 0.95,-0.31 0.36,0.12 0.59,0.81 0,0.38 -0.59,0.81 -0.36,0.12 -0.95,-0.31 -0.22,-0.31"/></g>`
+        ).join('')}
+      `, "Confederate battle flag")
+    },
+    {
+      name: "Republic of Texas",
+      note: "1839–1845",
+      svg: svgWrap(`
+        <rect width="3" height="2" fill="#BF0A30"/>
+        <rect width="3" height="1" y="0" fill="#FFFFFF"/>
+        <rect width="1" height="2" x="0" y="0" fill="#002868"/>
+        <g transform="translate(0.5,1) scale(0.28)" fill="#fff">
+          <polygon points="0,-1 0.22,-0.31 0.95,-0.31 0.36,0.12 0.59,0.81 0,0.38 -0.59,0.81 -0.36,0.12 -0.95,-0.31 -0.22,-0.31"/>
+        </g>
+      `, "Flag of the Republic of Texas")
+    },
+    {
+      name: "United Arab Republic",
+      note: "1958–1971",
+      svg: svgWrap(`
+        <rect width="3" height="2" fill="#000"/>
+        <rect width="3" height="0.666" y="0" fill="#CE1126"/>
+        <rect width="3" height="0.666" y="0.666" fill="#FFFFFF"/>
+        <rect width="3" height="0.668" y="1.332" fill="#000000"/>
+        <g fill="#007A3D" transform="translate(1.5,1)">
+          <polygon points="-0.55,-0.2 -0.35,-0.2 -0.25,0.25 -0.45,0.25" />
+          <polygon points="-0.35,-0.2 -0.15,-0.2 -0.25,0.25 -0.25,0.25" />
+          <polygon points="0.15,-0.2 0.35,-0.2 0.45,0.25 0.25,0.25" />
+          <polygon points="0.35,-0.2 0.55,-0.2 0.45,0.25 0.45,0.25" />
+        </g>
+      `, "Flag of the United Arab Republic")
+    }
+  ].map(item => ({ ...item, type: 'historic' }));
+
+  // --- Game logic ---
+  const els = {
+    bankBadge: document.getElementById('bankBadge'),
+    mode: document.getElementById('mode'),
+    count: document.getElementById('count'),
+    scope: document.getElementById('scope'),
+    startBtn: document.getElementById('startBtn'),
+    score: document.getElementById('score'),
+    streak: document.getElementById('streak'),
+    correct: document.getElementById('correct'),
+    best: document.getElementById('best'),
+    qCount: document.getElementById('qCount'),
+    sectionPill: document.getElementById('sectionPill'),
+    progressFill: document.getElementById('progressFill'),
+    qKicker: document.getElementById('qKicker'),
+    flagDisplay: document.getElementById('flagDisplay'),
+    flagNote: document.getElementById('flagNote'),
+    questionText: document.getElementById('questionText'),
+    answers: document.getElementById('answers'),
+    feedback: document.getElementById('feedback'),
+    nextBtn: document.getElementById('nextBtn'),
+    restartBtn: document.getElementById('restartBtn'),
+    result: document.getElementById('result'),
+    resultTitle: document.getElementById('resultTitle'),
+    resultScore: document.getElementById('resultScore'),
+    resultMsg: document.getElementById('resultMsg'),
+    resultAcc: document.getElementById('resultAcc'),
+    resultBest: document.getElementById('resultBest'),
+    resultMode: document.getElementById('resultMode'),
+    playAgainBtn: document.getElementById('playAgainBtn')
+  };
+
+  function esc(s) {
+    return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+  }
+
+  function shuffle(arr) {
+    const a = arr.slice();
+    for (let i = a.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [a[i], a[j]] = [a[j], a[i]];
+    }
+    return a;
+  }
+
+  function sample(arr, n) { return shuffle(arr).slice(0, n); }
+
+  const STORAGE_KEY = 'mini-arcade-flags-best-streak';
+  let bestStreak = 0;
+  try { bestStreak = parseInt(localStorage.getItem(STORAGE_KEY), 10) || 0; } catch (_) { bestStreak = 0; }
+
+  let questions = [];
+  let index = 0;
+  let score = 0;
+  let streak = 0;
+  let correctCount = 0;
+  let answered = 0;
+  let locked = false;
+  let currentModeLabel = 'World';
+
+  function getPool() {
+    const mode = els.mode.value;
+    const scope = els.scope.value;
+    const worldPool = scope === 'popular' ? popularItems : worldItems;
+    if (mode === 'world') return { pool: worldPool, label: 'World Flags', mix: false };
+    if (mode === 'historic') return { pool: HISTORIC, label: 'Historic Flags', mix: false };
+    // mixed: combine, but keep a reasonable balance
+    return { pool: { world: worldPool, historic: HISTORIC }, label: 'Mixed', mix: true };
+  }
+
+  function buildQuestions() {
+    const { pool, label, mix } = getPool();
+    const total = Math.max(5, parseInt(els.count.value, 10) || 20);
+    let picked = [];
+
+    if (mix) {
+      const worldN = Math.min(pool.world.length, Math.ceil(total * 0.7));
+      const histN = Math.min(pool.historic.length, total - worldN);
+      const histPick = sample(pool.historic, histN);
+      const worldPick = sample(pool.world, Math.min(pool.world.length, total - histPick.length));
+      picked = shuffle(worldPick.concat(histPick));
+      // if still short (shouldn't happen), top up from world
+      if (picked.length < total) {
+        const used = new Set(picked.map(p => p.type + '|' + p.name));
+        const rest = shuffle(pool.world.concat(pool.historic)).filter(p => !used.has(p.type + '|' + p.name));
+        picked = picked.concat(rest.slice(0, total - picked.length));
+      }
+    } else {
+      const n = Math.min(total, pool.length);
+      picked = sample(pool, n);
+    }
+
+    questions = picked.map(item => makeQuestion(item, mix, pool));
+    currentModeLabel = label;
+  }
+
+  function namePoolFor(item, mix, pool) {
+    if (item.type === 'historic') return HISTORIC.map(x => x.name);
+    // world
+    const source = mix ? pool.world : pool;
+    return source.map(x => x.name);
+  }
+
+  function makeQuestion(item, mix, pool) {
+    const names = namePoolFor(item, mix, pool);
+    const wrongs = shuffle(names.filter(n => n !== item.name)).slice(0, 3);
+    // In mixed mode, pad with the other pool if needed (rare)
+    if (wrongs.length < 3) {
+      const other = (item.type === 'historic' ? worldItems : HISTORIC).map(x => x.name).filter(n => n !== item.name && !wrongs.includes(n));
+      wrongs.push(...shuffle(other).slice(0, 3 - wrongs.length));
+    }
+    const options = shuffle([item.name, ...wrongs.slice(0, 3)]);
+    return {
+      item,
+      options,
+      answer: item.name
+    };
+  }
+
+  function renderFlag(item) {
+    els.flagDisplay.innerHTML = '';
+    if (item.type === 'world') {
+      const span = document.createElement('span');
+      span.className = 'flag-emoji';
+      span.textContent = item.emoji;
+      span.setAttribute('role', 'img');
+      span.setAttribute('aria-label', 'Flag');
+      els.flagDisplay.appendChild(span);
+      els.flagNote.textContent = '';
+      els.qKicker.textContent = 'Which country is this?';
+      els.questionText.textContent = 'Which country does this flag belong to?';
+      els.sectionPill.textContent = 'World flag';
+      els.sectionPill.className = 'section-pill';
+    } else {
+      const wrap = document.createElement('div');
+      wrap.className = 'flag-svg-wrap';
+      wrap.innerHTML = item.svg;
+      els.flagDisplay.appendChild(wrap);
+      els.flagNote.textContent = item.note ? ('Era: ' + item.note) : '';
+      els.qKicker.textContent = 'Historic flag';
+      els.questionText.textContent = 'Which country or state used this flag?';
+      els.sectionPill.textContent = 'Historic flag';
+      els.sectionPill.className = 'section-pill historic';
+    }
+  }
+
+  function renderQuestion() {
+    locked = false;
+    els.nextBtn.disabled = true;
+    els.feedback.textContent = '';
+    els.feedback.className = 'feedback';
+    els.result.classList.remove('show');
+
+    const q = questions[index];
+    els.qCount.textContent = `Question ${index + 1} of ${questions.length}`;
+    els.progressFill.style.width = ((index) / questions.length * 100) + '%';
+    renderFlag(q.item);
+
+    els.answers.innerHTML = '';
+    q.options.forEach((opt, i) => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'answer';
+      btn.dataset.value = opt;
+      btn.innerHTML = `<span class="letter">${String.fromCharCode(65 + i)}</span><span class="ans-text">${esc(opt)}</span>`;
+      btn.addEventListener('click', () => pick(opt));
+      els.answers.appendChild(btn);
+    });
+  }
+
+  function updateStats() {
+    els.score.textContent = String(score);
+    els.streak.textContent = String(streak);
+    els.correct.textContent = `${correctCount} / ${answered}`;
+    els.best.textContent = String(bestStreak);
+  }
+
+  function pick(value) {
+    if (locked) return;
+    locked = true;
+    const q = questions[index];
+    const isCorrect = value === q.answer;
+    answered++;
+    if (isCorrect) {
+      score += 1;
+      streak += 1;
+      correctCount += 1;
+      if (streak > bestStreak) {
+        bestStreak = streak;
+        try { localStorage.setItem(STORAGE_KEY, String(bestStreak)); } catch (_) {}
+      }
+      els.feedback.textContent = 'Correct!' + (q.item.type === 'historic' && q.item.note ? ' (' + q.item.note + ')' : '');
+      els.feedback.className = 'feedback good';
+    } else {
+      streak = 0;
+      const extra = (q.item.type === 'historic' && q.item.note) ? ' (' + q.item.note + ')' : '';
+      els.feedback.textContent = `Not quite. It was ${q.answer}${extra}.`;
+      els.feedback.className = 'feedback bad';
+    }
+
+    const buttons = Array.from(els.answers.querySelectorAll('.answer'));
+    buttons.forEach(btn => {
+      btn.disabled = true;
+      const v = btn.dataset.value;
+      if (v === q.answer) btn.classList.add('correct');
+      else if (v === value) btn.classList.add('wrong');
+      else btn.classList.add('dim');
+    });
+
+    updateStats();
+    els.nextBtn.disabled = false;
+    if (index === questions.length - 1) {
+      els.nextBtn.textContent = 'See Results';
+    } else {
+      els.nextBtn.textContent = 'Next Flag';
+    }
+  }
+
+  function finish() {
+    els.progressFill.style.width = '100%';
+    const total = questions.length;
+    const pct = total ? Math.round((correctCount / total) * 100) : 0;
+    els.resultScore.textContent = `${correctCount} / ${total}`;
+    els.resultAcc.textContent = pct + '%';
+    els.resultBest.textContent = String(bestStreak);
+    els.resultMode.textContent = currentModeLabel;
+    let title = 'Full time!';
+    let msg = '';
+    if (pct === 100) { title = 'Perfect!'; msg = 'Flawless run. You really know your flags.'; }
+    else if (pct >= 80) { title = 'Great job!'; msg = 'That\'s an impressive score. A few tricky ones got away.'; }
+    else if (pct >= 55) { title = 'Solid effort!'; msg = 'You\'ve got a good base. Play again to lock in the rest.'; }
+    else if (pct >= 30) { title = 'Good start!'; msg = 'Some familiar flags in there. A few more rounds will sharpen it up.'; }
+    else { title = 'Tough round!'; msg = 'Flags can be tricky. Give it another go and you\'ll see improvement fast.'; }
+    els.resultTitle.textContent = title;
+    els.resultMsg.textContent = msg;
+    els.result.classList.add('show');
+    els.nextBtn.disabled = true;
+    els.feedback.textContent = '';
+    els.feedback.className = 'feedback';
+  }
+
+  function next() {
+    if (!locked) return;
+    if (index >= questions.length - 1) {
+      finish();
+      return;
+    }
+    index += 1;
+    renderQuestion();
+  }
+
+  function start() {
+    buildQuestions();
+    index = 0;
+    score = 0;
+    streak = 0;
+    correctCount = 0;
+    answered = 0;
+    locked = false;
+    els.result.classList.remove('show');
+    els.nextBtn.textContent = 'Next Flag';
+    updateStats();
+    renderQuestion();
+  }
+
+  function updateBadge() {
+    els.bankBadge.textContent = `🏳️ ${worldItems.length} world flags · ${HISTORIC.length} historic`;
+  }
+
+  // Scope selector is only meaningful for world/mixed
+  function syncScope() {
+    const mode = els.mode.value;
+    els.scope.disabled = (mode === 'historic');
+    els.scope.parentElement.style.opacity = mode === 'historic' ? '0.55' : '1';
+  }
+
+  els.startBtn.addEventListener('click', start);
+  els.restartBtn.addEventListener('click', start);
+  els.playAgainBtn.addEventListener('click', start);
+  els.nextBtn.addEventListener('click', next);
+  els.mode.addEventListener('change', () => { syncScope(); start(); });
+  els.count.addEventListener('change', start);
+  els.scope.addEventListener('change', start);
+
+  window.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter' && !els.nextBtn.disabled) { e.preventDefault(); next(); }
+    if (!locked) {
+      const n = parseInt(e.key, 10);
+      if (n >= 1 && n <= 4) {
+        const btn = els.answers.querySelectorAll('.answer')[n - 1];
+        if (btn) btn.click();
+      }
+    }
+  });
+
+  updateBadge();
+  syncScope();
+  start();
+})();
+</script>
+</body>
+</html>

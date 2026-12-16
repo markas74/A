@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Block Puzzle</title>
+<style>
+:root{--bg:#1f2235;--bg2:#353a5c;--text:#f5f7ff;--muted:#bcc4df;--panel:rgba(20,22,40,.72);--line:rgba(255,255,255,.12)}
+*{box-sizing:border-box}
+html,body{margin:0;min-height:100%}
+body{min-height:100vh;display:grid;place-items:center;padding:14px;color:var(--text);font-family:"Trebuchet MS","Segoe UI",system-ui,sans-serif;background:radial-gradient(900px 500px at 80% 0%,#6a5acd55 0%,transparent 60%),linear-gradient(180deg,var(--bg2),var(--bg));user-select:none;-webkit-tap-highlight-color:transparent}
+.wrap{width:min(100%,560px)}
+.top{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;margin-bottom:10px}
+.back{color:#d9def7;text-decoration:none;font-size:14px}
+h1{margin:4px 0 0;font-size:30px}.sub{margin:4px 0 0;color:var(--muted);font-size:13px}
+.scores{display:flex;gap:8px}.pill{background:rgba(255,255,255,.1);border:1px solid var(--line);padding:8px 10px;border-radius:10px;min-width:78px;text-align:center;font-size:13px;color:var(--muted)}.pill b{display:block;color:#fff;font-size:20px}
+.board{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:14px;box-shadow:0 20px 50px rgba(0,0,0,.3)}
+.grid{display:grid;grid-template-columns:repeat(10,1fr);gap:4px;aspect-ratio:1/1;background:rgba(255,255,255,.04);padding:6px;border-radius:10px;touch-action:none}
+.cell{border-radius:5px;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.04);position:relative}
+.cell.filled{border-color:rgba(255,255,255,.2);box-shadow:inset 0 2px 4px rgba(255,255,255,.25)}
+.cell.ghost{outline:2px solid rgba(255,255,255,.25);filter:brightness(1.2)}
+.cell.bad{background:rgba(255,90,90,.25)}
+.pieces{display:flex;justify-content:space-around;gap:10px;margin-top:14px;min-height:110px;align-items:center;flex-wrap:wrap}
+.piece-slot{flex:1;min-width:90px;min-height:100px;display:grid;place-items:center;padding:8px;border-radius:12px;background:rgba(255,255,255,.04);border:1px solid transparent;cursor:pointer}
+.piece-slot.selected{border-color:#ffd37a;background:rgba(255,211,122,.1);box-shadow:0 0 0 2px rgba(255,211,122,.15)}
+.piece-slot.used{opacity:.25;cursor:default}
+.mini{display:grid;gap:3px}
+.mini .b{width:18px;height:18px;border-radius:4px;border:1px solid rgba(255,255,255,.2);box-shadow:inset 0 2px 3px rgba(255,255,255,.25)}
+.mini .e{width:18px;height:18px}
+.controls{display:flex;gap:10px;align-items:center;margin-top:12px;flex-wrap:wrap}
+button{font:inherit;font-weight:800;color:#1a1530;background:linear-gradient(180deg,#ffd98a,#ffb86b);border:0;padding:10px 14px;border-radius:10px;cursor:pointer}
+.msg{margin:0;color:var(--muted);font-size:13px;min-height:20px}
+@media (max-width:420px){.mini .b,.mini .e{width:15px;height:15px}.grid{gap:3px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top">
+    <div>
+      <a class="back" href="../../">&larr; Back</a>
+      <h1>Block Puzzle</h1>
+      <p class="sub">Place pieces on the 10x10 board. Fill a row or column to clear it.</p>
+    </div>
+    <div class="scores">
+      <div class="pill">Score<b id="score">0</b></div>
+      <div class="pill">Best<b id="best">0</b></div>
+    </div>
+  </div>
+  <div class="board">
+    <div class="grid" id="grid"></div>
+    <div class="pieces" id="pieces"></div>
+    <div class="controls">
+      <button id="restart">New Game</button>
+      <p class="msg" id="msg">Select a piece, then tap the board to place it.</p>
+    </div>
+  </div>
+</div>
+<script>
+(() => {
+  const SIZE = 10;
+  const gridEl = document.getElementById('grid');
+  const piecesEl = document.getElementById('pieces');
+  const scoreEl = document.getElementById('score');
+  const bestEl = document.getElementById('best');
+  const msgEl = document.getElementById('msg');
+  const COLORS = ['#5cc8ff','#7ee081','#ffcc66','#ff7b9c','#b28dff','#ff9f6e','#6ee7d2','#4dd0e1'];
+  const SHAPES = [
+    [[0,0]],
+    [[0,0],[0,1]], [[0,0],[1,0]],
+    [[0,0],[0,1],[0,2]], [[0,0],[1,0],[2,0]],
+    [[0,0],[0,1],[0,2],[0,3]], [[0,0],[1,0],[2,0],[3,0]],
+    [[0,0],[0,1],[0,2],[0,3],[0,4]], [[0,0],[1,0],[2,0],[3,0],[4,0]],
+    [[0,0],[0,1],[1,0],[1,1]],
+    [[0,0],[0,1],[0,2],[1,0],[1,1],[1,2],[2,0],[2,1],[2,2]],
+    [[0,0],[1,0],[2,0],[2,1]], [[0,0],[1,0],[2,0],[2,-1]], [[0,0],[0,1],[0,2],[1,0]], [[0,0],[0,1],[0,2],[1,2]],
+    [[0,1],[1,1],[2,0],[2,1]], [[0,0],[1,0],[2,0],[2,1]],
+    [[0,0],[0,1],[0,2],[1,1]], [[1,0],[1,1],[1,2],[0,1]], [[0,0],[1,0],[2,0],[1,1]], [[0,1],[1,1],[2,1],[1,0]],
+    [[0,0],[0,1],[1,1],[1,2]], [[0,1],[0,2],[1,0],[1,1]], [[0,0],[1,0],[1,1],[2,1]], [[0,1],[1,0],[1,1],[2,0]],
+    [[0,0],[0,1],[1,0]], [[0,0],[0,1],[1,1]], [[0,0],[1,0],[1,1]], [[0,1],[1,0],[1,1]],
+    [[0,0],[0,1],[0,2],[1,0],[2,0]], [[0,0],[0,1],[0,2],[1,2],[2,2]], [[0,0],[1,0],[2,0],[2,1],[2,2]], [[0,2],[1,2],[2,0],[2,1],[2,2]],
+    [[0,0],[0,1],[1,0],[1,1],[2,0],[2,1]], [[0,0],[0,1],[0,2],[1,0],[1,1],[1,2]]
+  ];
+
+  let grid = [];
+  let pieces = [];
+  let selected = -1;
+  let score = 0;
+  let best = +localStorage.getItem('blockpuzzle.best') || 0;
+  let over = false;
+  let hover = null;
+  bestEl.textContent = best;
+
+  function emptyGrid(){ return Array.from({length: SIZE}, () => Array(SIZE).fill(null)); }
+  function normalize(shape){ const minR=Math.min(...shape.map(p=>p[0])); const minC=Math.min(...shape.map(p=>p[1])); return shape.map(([r,c])=>[r-minR,c-minC]); }
+  function shapeBounds(shape){ const s=normalize(shape); return {s, w:Math.max(...s.map(p=>p[1]))+1, h:Math.max(...s.map(p=>p[0]))+1}; }
+  function randomPiece(){ return {shape: normalize(SHAPES[Math.floor(Math.random()*SHAPES.length)].map(p=>p.slice())), color: COLORS[Math.floor(Math.random()*COLORS.length)], used:false}; }
+  function canPlace(shape,r,c){ for (const [dr,dc] of shape){ const rr=r+dr, cc=c+dc; if(rr<0||rr>=SIZE||cc<0||cc>=SIZE||grid[rr][cc]) return false; } return true; }
+  function canPlaceAnywhere(shape){ for(let r=0;r<SIZE;r++) for(let c=0;c<SIZE;c++) if(canPlace(shape,r,c)) return true; return false; }
+  function place(shape,r,c,color){ for(const [dr,dc] of shape) grid[r+dr][c+dc]=color; }
+  function clearLines(){
+    const rows=[]; const cols=[];
+    for(let r=0;r<SIZE;r++) if(grid[r].every(Boolean)) rows.push(r);
+    for(let c=0;c<SIZE;c++){ let full=true; for(let r=0;r<SIZE;r++) if(!grid[r][c]){full=false;break;} if(full) cols.push(c); }
+    if(!rows.length && !cols.length) return 0;
+    const clear=new Set();
+    rows.forEach(r=>{for(let c=0;c<SIZE;c++) clear.add(r+','+c);});
+    cols.forEach(c=>{for(let r=0;r<SIZE;r++) clear.add(r+','+c);});
+    clear.forEach(k=>{const [r,c]=k.split(',').map(Number); grid[r][c]=null;});
+    const lines=rows.length+cols.length;
+    return lines*10 + (lines>1 ? (lines-1)*10 : 0);
+  }
+  function updateScore(add){ score+=add; scoreEl.textContent=score; if(score>best){best=score; bestEl.textContent=best; localStorage.setItem('blockpuzzle.best',best);} }
+  function dealPieces(){
+    pieces=[randomPiece(),randomPiece(),randomPiece()];
+    let tries=0;
+    while(!pieces.some(p=>canPlaceAnywhere(p.shape)) && tries<40){ pieces=[randomPiece(),randomPiece(),randomPiece()]; tries++; }
+    selected=-1;
+  }
+  function checkGameOver(){
+    const remaining=pieces.filter(p=>!p.used);
+    if(remaining.length===0){ dealPieces(); msgEl.textContent='New pieces!'; render(); return; }
+    if(!remaining.some(p=>canPlaceAnywhere(p.shape))){ over=true; msgEl.textContent='No moves left. Game over!'; }
+  }
+  function render(){
+    gridEl.innerHTML='';
+    let ghostSet=new Set(); let ghostBad=false;
+    if(selected>=0 && !pieces[selected].used && hover){
+      const p=pieces[selected]; const ok=canPlace(p.shape,hover.r,hover.c); ghostBad=!ok;
+      for(const [dr,dc] of p.shape){ const rr=hover.r+dr, cc=hover.c+dc; if(rr>=0&&rr<SIZE&&cc>=0&&cc<SIZE) ghostSet.add(rr+','+cc); }
+    }
+    for(let r=0;r<SIZE;r++){
+      for(let c=0;c<SIZE;c++){
+        const cell=document.createElement('div'); cell.className='cell';
+        const v=grid[r][c]; if(v){ cell.classList.add('filled'); cell.style.background=v; }
+        const key=r+','+c;
+        if(ghostSet.has(key)){ cell.classList.add(ghostBad?'bad':'ghost'); if(!ghostBad && !v) cell.style.background=pieces[selected].color; }
+        cell.addEventListener('pointerenter', ()=>{ hover={r,c}; render(); });
+        cell.addEventListener('pointerdown', (e)=>{ e.preventDefault(); hover={r,c}; handlePlace(r,c); });
+        gridEl.appendChild(cell);
+      }
+    }
+    gridEl.onmouseleave = ()=>{ hover=null; render(); };
+    renderPieces();
+  }
+  function renderPieces(){
+    piecesEl.innerHTML='';
+    pieces.forEach((p,i)=>{
+      const slot=document.createElement('div'); slot.className='piece-slot'+(i===selected?' selected':'')+(p.used?' used':'');
+      if(!p.used){
+        const {s,w,h}=shapeBounds(p.shape); const mini=document.createElement('div'); mini.className='mini';
+        mini.style.gridTemplateColumns=`repeat(${w}, 18px)`; mini.style.gridTemplateRows=`repeat(${h}, 18px)`;
+        const filled=new Set(s.map(([r,c])=>r+','+c));
+        for(let r=0;r<h;r++) for(let c=0;c<w;c++){ const b=document.createElement('div'); if(filled.has(r+','+c)){ b.className='b'; b.style.background=p.color; } else b.className='e'; mini.appendChild(b); }
+        slot.appendChild(mini);
+        slot.addEventListener('click', ()=>{ if(over||p.used) return; selected = (selected===i)?-1:i; msgEl.textContent = selected>=0 ? 'Now tap the board to place it.' : 'Select a piece.'; render(); });
+      } else { const span=document.createElement('div'); span.style.color='#8f98b8'; span.style.fontSize='13px'; span.textContent='Placed'; slot.appendChild(span); }
+      piecesEl.appendChild(slot);
+    });
+  }
+  function handlePlace(r,c){
+    if(over) return;
+    if(selected<0 || pieces[selected].used){ msgEl.textContent='Select a piece first.'; return; }
+    const p=pieces[selected];
+    if(!canPlace(p.shape,r,c)){ msgEl.textContent="That doesn't fit there."; return; }
+    place(p.shape,r,c,p.color);
+    const base=p.shape.length; p.used=true; const cleared=clearLines(); updateScore(base+cleared); selected=-1;
+    msgEl.textContent = cleared>0 ? (cleared>=20 ? 'Combo clear!' : 'Line clear!') : '';
+    render(); checkGameOver();
+  }
+  function reset(){ grid=emptyGrid(); score=0; over=false; scoreEl.textContent='0'; msgEl.textContent='Select a piece, then tap the board to place it.'; dealPieces(); render(); }
+  document.getElementById('restart').addEventListener('click', reset);
+  reset();
+})();
+</script>
+</body>
+</html>

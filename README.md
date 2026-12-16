@@ -9,6 +9,9 @@ A dependency-free browser game hub that runs entirely on GitHub Pages.
 - **Flappy Bird** (`/games/flappy/`) - Tap/space to flap through pipes.
 - **Snake** (`/games/snake/`) - Arrow keys/WASD/swipe to eat apples and grow.
 - **2048** (`/games/2048/`) - Arrow keys/WASD/swipe to merge tiles.
+- **Solitaire** (`/games/solitaire/`) - Classic Klondike solitaire.
+- **Water Sort** (`/games/watersort/`) - Pour and sort colored water into tubes.
+- **Block Puzzle** (`/games/blockpuzzle/`) - Place shapes and clear rows/columns on a 10x10 board.
 - **Fruit Merge** (`/games/fruitmerge/`) - Drop fruit and merge matching pairs into bigger fruit (Suika-style).
 - **Pong** (`/games/pong/`) - Mouse/touch/keyboard paddle vs CPU.
 - **Breakout** (`/games/breakout/`) - Bounce the ball and clear the bricks.
@@ -74,6 +77,9 @@ python3 -m http.server 8000
 │   ├── flappy/         # Flappy Bird
 │   ├── snake/          # Snake
 │   ├── 2048/           # 2048
+│   ├── solitaire/      # Solitaire (Klondike)
+│   ├── watersort/      # Water Sort
+│   ├── blockpuzzle/    # Block Puzzle (10x10)
 │   ├── fruitmerge/     # Fruit Merge (Suika-style)
 │   ├── pong/           # Pong
 │   ├── breakout/       # Breakout

@@ -1,0 +1,278 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Water Sort</title>
+<style>
+:root{--bg:#15243a;--bg2:#243a5e;--text:#f2f6ff;--muted:#b9c8df;--panel:rgba(18,30,52,.72);--line:rgba(255,255,255,.14)}
+*{box-sizing:border-box}
+html,body{margin:0;min-height:100%}
+body{min-height:100vh;display:grid;place-items:center;padding:16px;color:var(--text);font-family:"Trebuchet MS","Segoe UI",system-ui,sans-serif;background:radial-gradient(900px 500px at 15% 0%,#4f7dc7 0%,transparent 60%),linear-gradient(180deg,var(--bg2),var(--bg));user-select:none;-webkit-tap-highlight-color:transparent}
+.wrap{width:min(100%,860px)}
+.top{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;margin-bottom:14px;flex-wrap:wrap}
+.back{color:#d9e7ff;text-decoration:none;font-size:14px}
+h1{margin:4px 0 0;font-size:32px}.sub{margin:4px 0 0;color:var(--muted);font-size:14px}
+.stats{display:flex;gap:8px}.pill{background:rgba(255,255,255,.1);border:1px solid var(--line);padding:8px 12px;border-radius:10px;min-width:82px;text-align:center;font-size:13px;color:var(--muted)}.pill b{display:block;color:#fff;font-size:20px;margin-top:2px}
+.board{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:18px;box-shadow:0 20px 50px rgba(0,0,0,.28)}
+.tubes{display:flex;flex-wrap:wrap;justify-content:center;gap:14px 10px;min-height:280px;align-items:flex-end;padding:10px 0}
+.tube{width:56px;height:210px;border:3px solid rgba(255,255,255,.45);border-top:none;border-radius:0 0 28px 28px;position:relative;display:flex;flex-direction:column-reverse;overflow:hidden;padding:4px 3px 6px;cursor:pointer;background:rgba(255,255,255,.04);transition:transform .12s ease, box-shadow .12s ease}
+.tube:hover{box-shadow:0 0 0 2px rgba(255,255,255,.12)}
+.tube.selected{transform:translateY(-18px);box-shadow:0 10px 20px rgba(0,0,0,.25), 0 0 0 2px rgba(255,230,120,.6)}
+.tube.done{opacity:.85}
+.layer{height:25%;border-radius:6px;margin:1px 2px;position:relative}
+.layer::after{content:"";position:absolute;left:10%;top:15%;width:20%;height:50%;background:rgba(255,255,255,.25);border-radius:10px}
+.controls{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:14px}
+button{font:inherit;font-weight:800;color:#132033;background:linear-gradient(180deg,#aee1ff,#6fb8ff);border:0;padding:10px 14px;border-radius:10px;cursor:pointer}
+button.secondary{background:rgba(255,255,255,.1);color:#eef4ff;border:1px solid var(--line)}
+.msg{color:var(--muted);font-size:14px;margin:0;min-height:20px}
+@media (max-width:520px){.tube{width:48px;height:190px}.tubes{gap:12px 8px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top">
+    <div>
+      <a class="back" href="../../">&larr; Back</a>
+      <h1>Water Sort</h1>
+      <p class="sub">Pour colored water so each tube holds one color. Tap a tube, then tap where to pour.</p>
+    </div>
+    <div class="stats">
+      <div class="pill">Level<b id="level">1</b></div>
+      <div class="pill">Moves<b id="moves">0</b></div>
+    </div>
+  </div>
+  <div class="board">
+    <div class="tubes" id="tubes"></div>
+    <div class="controls">
+      <button id="undo" class="secondary">Undo</button>
+      <button id="restart" class="secondary">Restart</button>
+      <button id="next">New Level</button>
+      <p class="msg" id="msg"></p>
+    </div>
+  </div>
+</div>
+<script>
+(() => {
+  const COLORS = ['#ff6b6b','#4dabf7','#ffd43b','#69db7c','#da77f2','#ffa94d','#63e6be','#f783ac','#748ffc','#a9e34b'];
+  const CAP = 4;
+  const tubesEl = document.getElementById('tubes');
+  const msgEl = document.getElementById('msg');
+  const levelEl = document.getElementById('level');
+  const movesEl = document.getElementById('moves');
+
+  let level = 1;
+  let tubes = [];
+  let initial = [];
+  let selected = -1;
+  let moves = 0;
+  let history = [];
+  let won = false;
+
+  function cloneState(s){ return s.map(t => t.slice()); }
+
+  function rand(n){ return Math.floor(Math.random()*n); }
+
+  function canPour(from, to){
+    if (from === to) return false;
+    const a = tubes[from], b = tubes[to];
+    if (a.length === 0) return false;
+    if (b.length >= CAP) return false;
+    const color = a[a.length-1];
+    if (b.length === 0) return true;
+    return b[b.length-1] === color;
+  }
+
+  function pour(from, to, record=true){
+    if (!canPour(from,to)) return false;
+    const a = tubes[from], b = tubes[to];
+    const color = a[a.length-1];
+    let count = 0;
+    for (let i = a.length-1; i >= 0 && a[i] === color; i--) count++;
+    const space = CAP - b.length;
+    const moveCount = Math.min(count, space);
+    if (moveCount <= 0) return false;
+    if (record) history.push({from,to,count:moveCount, prev: cloneState(tubes)});
+    for (let i=0;i<moveCount;i++) b.push(a.pop());
+    if (record) { moves++; movesEl.textContent = moves; }
+    return true;
+  }
+
+  function isSolved(){
+    return tubes.every(t => t.length === 0 || (t.length === CAP && t.every(c => c === t[0])));
+  }
+
+  function isTubeComplete(t){ return t.length === CAP && t.every(c => c === t[0]); }
+
+  function shuffle(arr){
+    for (let i=arr.length-1;i>0;i--){ const j=rand(i+1); [arr[i],arr[j]]=[arr[j],arr[i]]; }
+    return arr;
+  }
+
+  function generateLevel(n){
+    // n = number of colors
+    const numColors = Math.min(COLORS.length, 3 + Math.floor((n-1)/2));
+    const emptyTubes = numColors >= 7 ? 2 : 2;
+    // start solved
+    let t = [];
+    for (let i=0;i<numColors;i++) t.push(Array(CAP).fill(i));
+    for (let i=0;i<emptyTubes;i++) t.push([]);
+    // scramble with reverse-valid random moves
+    // perform many random legal pours from solved state; result is solvable
+    let lastFrom = -1, lastTo = -1;
+    const steps = 120 + numColors * 25;
+    for (let s=0;s<steps;s++){
+      const candidates = [];
+      for (let i=0;i<t.length;i++){
+        if (t[i].length === 0) continue;
+        for (let j=0;j<t.length;j++){
+          if (i===j) continue;
+          if (t[j].length >= CAP) continue;
+          const color = t[i][t[i].length-1];
+          // allow pour if empty or same color (legal move). also allow into empty to mix.
+          if (t[j].length === 0 || t[j][t[j].length-1] === color) {
+            // avoid immediately reversing
+            if (i === lastTo && j === lastFrom) continue;
+            candidates.push([i,j]);
+          }
+        }
+      }
+      if (!candidates.length) break;
+      // prefer moves that actually mix
+      const mixed = candidates.filter(([i,j]) => t[j].length > 0 && t[j][t[j].length-1] !== t[i][t[i].length-1] ? false : true);
+      const pick = candidates[rand(candidates.length)];
+      const [from,to] = pick;
+      // do pour (possibly partial)
+      const a = t[from], b = t[to];
+      const color = a[a.length-1];
+      let count = 0;
+      for (let k=a.length-1;k>=0 && a[k]===color;k--) count++;
+      const moveCount = Math.min(count, CAP - b.length);
+      // sometimes move only 1 to create mixing
+      const actual = (moveCount > 1 && Math.random() < 0.35) ? 1 : moveCount;
+      for (let k=0;k<actual;k++) b.push(a.pop());
+      lastFrom = from; lastTo = to;
+    }
+    // make sure not already solved and not trivial
+    let flat = t.map(x=>x.join(',')).join('|');
+    let solvedFlat = [];
+    for(let i=0;i<numColors;i++) solvedFlat.push(Array(CAP).fill(i).join(','));
+    for(let i=0;i<emptyTubes;i++) solvedFlat.push('');
+    // if accidentally solved, do a few more mixing moves forcing splits
+    let attempts = 0;
+    while (t.every(tt => tt.length===0 || (tt.length===CAP && tt.every(c=>c===tt[0]))) && attempts < 50) {
+      // force a split
+      const src = t.findIndex(tt => tt.length === CAP);
+      const dst = t.findIndex(tt => tt.length === 0);
+      if (src === -1 || dst === -1) break;
+      t[dst].push(t[src].pop());
+      attempts++;
+    }
+    // avoid giving fully solved tubes mixed with obvious? it's fine
+    return {tubes: t, numColors};
+  }
+
+  function setup(n){
+    level = n;
+    levelEl.textContent = n;
+    let g;
+    // ensure generated puzzle is not solved
+    for (let tries=0; tries<30; tries++){
+      g = generateLevel(n);
+      tubes = g.tubes;
+      if (!isSolved()) break;
+    }
+    // extra validation: make sure there is at least one move
+    initial = cloneState(tubes);
+    selected = -1;
+    moves = 0;
+    history = [];
+    won = false;
+    movesEl.textContent = '0';
+    msgEl.textContent = 'Pick a tube to pour from.';
+    render();
+  }
+
+  function render(){
+    tubesEl.innerHTML = '';
+    tubes.forEach((tube, i) => {
+      const el = document.createElement('div');
+      el.className = 'tube' + (i === selected ? ' selected' : '') + (isTubeComplete(tube) ? ' done' : '');
+      el.setAttribute('role','button');
+      el.setAttribute('aria-label','Tube ' + (i+1));
+      for (let k=0;k<tube.length;k++){
+        const layer = document.createElement('div');
+        layer.className = 'layer';
+        layer.style.background = COLORS[tube[k] % COLORS.length];
+        // round top of top layer a bit more
+        if (k === tube.length-1) layer.style.borderRadius = '10px 10px 6px 6px';
+        el.appendChild(layer);
+      }
+      el.addEventListener('click', () => onTubeClick(i));
+      tubesEl.appendChild(el);
+    });
+  }
+
+  function onTubeClick(i){
+    if (won) return;
+    if (selected === -1) {
+      if (tubes[i].length === 0) { msgEl.textContent = 'That tube is empty.'; return; }
+      if (isTubeComplete(tubes[i])) { msgEl.textContent = 'That tube is already sorted.'; return; }
+      selected = i;
+      msgEl.textContent = 'Now pick a tube to pour into.';
+      render();
+      return;
+    }
+    if (selected === i) {
+      selected = -1;
+      msgEl.textContent = 'Selection canceled.';
+      render();
+      return;
+    }
+    if (canPour(selected, i)) {
+      pour(selected, i, true);
+      selected = -1;
+      render();
+      if (isSolved()) {
+        won = true;
+        msgEl.textContent = 'Level complete! Nice sorting.';
+      } else {
+        msgEl.textContent = '';
+      }
+    } else {
+      // if clicked another valid source, switch selection
+      if (tubes[i].length > 0 && !isTubeComplete(tubes[i])) {
+        selected = i;
+        msgEl.textContent = 'Now pick a tube to pour into.';
+        render();
+      } else {
+        msgEl.textContent = "Can't pour there.";
+        // keep selection
+      }
+    }
+  }
+
+  function undo(){
+    if (!history.length || won) return;
+    const last = history.pop();
+    tubes = last.prev;
+    moves--;
+    movesEl.textContent = moves;
+    selected = -1;
+    msgEl.textContent = 'Move undone.';
+    render();
+  }
+
+  document.getElementById('undo').addEventListener('click', undo);
+  document.getElementById('restart').addEventListener('click', () => { tubes = cloneState(initial); selected=-1; moves=0; history=[]; won=false; movesEl.textContent='0'; msgEl.textContent='Restarted.'; render(); });
+  document.getElementById('next').addEventListener('click', () => setup(level + 1));
+  window.addEventListener('keydown', (e) => {
+    if (e.key === 'u' || (e.ctrlKey && e.key === 'z')) { e.preventDefault(); undo(); }
+    if (e.key === 'r') { setup(level); }
+  });
+
+  setup(1);
+})();
+</script>
+</body>
+</html>

@@ -28,7 +28,7 @@ A dependency-free browser game hub that runs entirely on GitHub Pages.
 - **Asteroids** (`/games/asteroids/`) - Thrust and blast asteroids.
 - **Frog Hop** (`/games/froghop/`) - Frog-crossing road/river game.
 - **Simon Says** (`/games/simon/`) - Memory pattern game.
-- **Markrillion** (`/games/markrillion/`) - Seven prompts per game (from 80+ prompts), five rarity tiers, 26,200+ answers: the nichest answer scores the most, with a small typo autocorrector.
+- **Markrillion** (`/games/markrillion/`) - Seven prompts per game (from 160+ prompts), five rarity tiers, 30,000+ answers: the nichest answer scores the most, with a small typo autocorrector.
 - **Tower Defense** (`/games/towerdefense/`) - Build/upgrade towers across 3 maps and defend against 25 waves.
 - **Reaction Time** (`/games/reaction/`) - Click as fast as you can when the screen turns green.
 - **Rock Paper Scissors** (`/games/rps/`) - Play the classic hand game vs the computer.

@@ -1,0 +1,370 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Fruit Merge</title>
+<style>
+:root{--bg:#1a1f2e;--bg2:#2a3350;--text:#f4f7ff;--muted:#b7c3dd;--accent:#ffb86b}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;overflow:hidden}
+body{display:grid;place-items:center;background:radial-gradient(900px 500px at 20% 0%,#5a4a8a 0,transparent 60%),linear-gradient(180deg,#3a4568,var(--bg));color:var(--text);font-family:"Trebuchet MS","Segoe UI",system-ui,sans-serif;user-select:none;-webkit-tap-highlight-color:transparent}
+.wrap{width:min(96vw,520px);padding:12px}
+.top{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;margin-bottom:10px}
+.back{color:#d7def5;text-decoration:none;font-size:14px}
+h1{margin:2px 0 0;font-size:28px}.sub{margin:4px 0 0;color:var(--muted);font-size:13px}
+.scores{display:flex;gap:8px}.pill{background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.12);padding:8px 10px;border-radius:10px;font-size:13px;min-width:78px;text-align:center}.pill b{display:block;font-size:20px;color:#fff}
+.board{position:relative;background:rgba(20,24,40,.55);border:1px solid rgba(255,255,255,.12);border-radius:16px;padding:10px;box-shadow:0 20px 50px rgba(0,0,0,.35)}
+canvas{display:block;width:100%;height:auto;border-radius:10px;background:linear-gradient(180deg,#fff7ea 0%,#f3e2c8 100%);touch-action:none;cursor:pointer}
+.row{display:flex;gap:10px;align-items:center;justify-content:space-between;margin-top:10px;flex-wrap:wrap}
+button{font:inherit;font-weight:800;color:#2a1a08;background:linear-gradient(180deg,#ffd08a,#ffaf57);border:0;padding:10px 14px;border-radius:10px;cursor:pointer}
+button:hover{filter:brightness(1.04)}
+.msg{color:var(--muted);font-size:13px;margin:0}
+.next{display:flex;align-items:center;gap:8px;color:var(--muted);font-size:13px}
+#nextPreview{width:34px;height:34px;border-radius:8px;background:rgba(255,255,255,.08);display:grid;place-items:center}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top">
+    <div>
+      <a class="back" href="../../">&larr; Back</a>
+      <h1>Fruit Merge</h1>
+      <p class="sub">Drop fruit, merge matching pairs into bigger ones. Don't overflow!</p>
+    </div>
+    <div class="scores">
+      <div class="pill">Score<b id="score">0</b></div>
+      <div class="pill">Best<b id="best">0</b></div>
+    </div>
+  </div>
+  <div class="board">
+    <canvas id="c" width="420" height="560"></canvas>
+    <div class="row">
+      <div class="next">Next: <canvas id="nextPreview" width="34" height="34"></canvas></div>
+      <button id="restart">Restart</button>
+      <p class="msg" id="msg">Click or tap to drop.</p>
+    </div>
+  </div>
+</div>
+<script>
+(() => {
+  const canvas = document.getElementById('c');
+  const ctx = canvas.getContext('2d');
+  const preview = document.getElementById('nextPreview');
+  const pctx = preview.getContext('2d');
+  const scoreEl = document.getElementById('score');
+  const bestEl = document.getElementById('best');
+  const msgEl = document.getElementById('msg');
+  const W = canvas.width, H = canvas.height;
+  const wall = 10;
+  const floorY = H - 10;
+  const limitY = 95; // danger line
+  const dropY = 55;
+
+  // Fruit types: radius, color, label, score value
+  const TYPES = [
+    {r:16, color:'#7ed957', stroke:'#4ea835', label:'🍒', name:'cherry', v:1},
+    {r:22, color:'#ff8fb1', stroke:'#e0628a', label:'🍓', name:'strawberry', v:3},
+    {r:28, color:'#b06bff', stroke:'#8647d8', label:'🍇', name:'grape', v:6},
+    {r:34, color:'#ffcc4d', stroke:'#e3a82d', label:'🍊', name:'orange', v:10},
+    {r:42, color:'#ff6b6b', stroke:'#d94848', label:'🍎', name:'apple', v:15},
+    {r:50, color:'#ffd36f', stroke:'#e2ad3a', label:'🍐', name:'pear', v:21},
+    {r:60, color:'#ffb37a', stroke:'#e0894f', label:'🍑', name:'peach', v:28},
+    {r:72, color:'#9be36b', stroke:'#6fbe45', label:'🍈', name:'melon', v:36},
+    {r:86, color:'#6fdc7a', stroke:'#3fb85a', label:'🍉', name:'watermelon', v:45}
+  ];
+
+  let fruits = [];
+  let score = 0;
+  let best = +localStorage.getItem('fruitmerge.best') || 0;
+  let over = false;
+  let nextType = 0;
+  let dropX = W / 2;
+  let canDrop = true;
+  let dangerTime = 0;
+  bestEl.textContent = best;
+
+  function randType() {
+    // bias toward smaller fruits
+    const r = Math.random();
+    if (r < 0.35) return 0;
+    if (r < 0.62) return 1;
+    if (r < 0.82) return 2;
+    if (r < 0.94) return 3;
+    return 4;
+  }
+
+  function reset() {
+    fruits = [];
+    score = 0;
+    over = false;
+    nextType = randType();
+    dropX = W / 2;
+    canDrop = true;
+    dangerTime = 0;
+    scoreEl.textContent = '0';
+    msgEl.textContent = 'Click or tap to drop.';
+  }
+
+  function makeFruit(x, y, type, vx=0, vy=0) {
+    return {x, y, vx, vy, type, r: TYPES[type].r, merging:false, born: Date.now()};
+  }
+
+  function spawnDrop() {
+    if (over || !canDrop) return;
+    const t = TYPES[nextType];
+    const x = Math.max(wall + t.r, Math.min(W - wall - t.r, dropX));
+    fruits.push(makeFruit(x, dropY, nextType, 0, 0));
+    nextType = randType();
+    canDrop = false;
+    setTimeout(() => { canDrop = true; }, 350);
+  }
+
+  function updatePointer(clientX) {
+    const rect = canvas.getBoundingClientRect();
+    dropX = (clientX - rect.left) * (W / rect.width);
+    const t = TYPES[nextType];
+    dropX = Math.max(wall + t.r, Math.min(W - wall - t.r, dropX));
+  }
+
+  canvas.addEventListener('pointermove', (e) => { updatePointer(e.clientX); });
+  canvas.addEventListener('pointerdown', (e) => { updatePointer(e.clientX); spawnDrop(); });
+  window.addEventListener('keydown', (e) => {
+    if (e.key === 'ArrowLeft') { dropX -= 18; e.preventDefault(); }
+    else if (e.key === 'ArrowRight') { dropX += 18; e.preventDefault(); }
+    else if (e.key === ' ' || e.key === 'Enter') { spawnDrop(); e.preventDefault(); }
+    const t = TYPES[nextType];
+    dropX = Math.max(wall + t.r, Math.min(W - wall - t.r, dropX));
+  });
+
+  function physics() {
+    const g = 0.35;
+    const friction = 0.995;
+    const air = 0.998;
+    // integrate
+    for (const f of fruits) {
+      if (f.merging) continue;
+      f.vy += g;
+      f.vx *= air;
+      f.vy *= air;
+      f.x += f.vx;
+      f.y += f.vy;
+      // walls
+      if (f.x - f.r < wall) { f.x = wall + f.r; f.vx *= -0.25; }
+      if (f.x + f.r > W - wall) { f.x = W - wall - f.r; f.vx *= -0.25; }
+      if (f.y + f.r > floorY) { f.y = floorY - f.r; f.vy *= -0.2; f.vx *= 0.92; if (Math.abs(f.vy) < 0.5) f.vy = 0; }
+      if (f.y - f.r < 0) { f.y = f.r; f.vy *= -0.2; }
+    }
+    // collision resolution (several iterations)
+    for (let iter = 0; iter < 6; iter++) {
+      for (let i = 0; i < fruits.length; i++) {
+        const a = fruits[i];
+        if (a.merging) continue;
+        for (let j = i + 1; j < fruits.length; j++) {
+          const b = fruits[j];
+          if (b.merging) continue;
+          let dx = b.x - a.x;
+          let dy = b.y - a.y;
+          let dist = Math.hypot(dx, dy);
+          const minDist = a.r + b.r;
+          if (dist === 0) { dx = 0.01; dy = -0.01; dist = Math.hypot(dx,dy); }
+          if (dist < minDist) {
+            const overlap = (minDist - dist);
+            const nx = dx / dist;
+            const ny = dy / dist;
+            const move = overlap / 2;
+            a.x -= nx * move; a.y -= ny * move;
+            b.x += nx * move; b.y += ny * move;
+            // velocity exchange
+            const relVel = (b.vx - a.vx) * nx + (b.vy - a.vy) * ny;
+            if (relVel < 0) {
+              const impulse = relVel * 0.6;
+              a.vx += impulse * nx; a.vy += impulse * ny;
+              b.vx -= impulse * nx; b.vy -= impulse * ny;
+            }
+            a.vx *= friction; b.vx *= friction;
+          }
+        }
+      }
+      // keep in bounds after resolution
+      for (const f of fruits) {
+        if (f.merging) continue;
+        if (f.x - f.r < wall) f.x = wall + f.r;
+        if (f.x + f.r > W - wall) f.x = W - wall - f.r;
+        if (f.y + f.r > floorY) { f.y = floorY - f.r; if (f.vy > 0) f.vy *= -0.1; }
+      }
+    }
+  }
+
+  function handleMerges() {
+    // find first merge pair of same type
+    for (let i = 0; i < fruits.length; i++) {
+      const a = fruits[i];
+      if (a.merging) continue;
+      for (let j = i + 1; j < fruits.length; j++) {
+        const b = fruits[j];
+        if (b.merging || a.type !== b.type) continue;
+        const dist = Math.hypot(b.x - a.x, b.y - a.y);
+        if (dist < a.r + b.r + 2) {
+          // merge
+          a.merging = b.merging = true;
+          const nx = (a.x + b.x) / 2;
+          const ny = (a.y + b.y) / 2;
+          const newType = Math.min(TYPES.length - 1, a.type + 1);
+          score += TYPES[a.type].v * 2;
+          if (newType === a.type) {
+            // max level merged: big bonus, just remove both
+            score += 50;
+          }
+          // remove b,a (higher index first)
+          const toRemove = new Set([a,b]);
+          fruits = fruits.filter(f => !toRemove.has(f));
+          if (newType > a.type || a.type < TYPES.length - 1) {
+            const nf = makeFruit(nx, ny, newType, 0, -1);
+            // clamp position
+            nf.x = Math.max(wall + nf.r, Math.min(W - wall - nf.r, nf.x));
+            nf.y = Math.max(nf.r, Math.min(floorY - nf.r, nf.y));
+            fruits.push(nf);
+          }
+          scoreEl.textContent = score;
+          if (score > best) { best = score; bestEl.textContent = best; localStorage.setItem('fruitmerge.best', best); }
+          return; // one merge per frame for stability
+        }
+      }
+    }
+  }
+
+  function checkGameOver() {
+    // if any settled fruit stays above limit line for a while
+    let danger = false;
+    for (const f of fruits) {
+      if (f.merging) continue;
+      // ignore very new fruits
+      if (Date.now() - f.born < 1000) continue;
+      if (f.y - f.r < limitY && Math.abs(f.vy) < 0.6 && Math.abs(f.vx) < 0.6 && f.y > dropY + 10) {
+        danger = true;
+        break;
+      }
+    }
+    if (danger) dangerTime++; else dangerTime = Math.max(0, dangerTime - 2);
+    if (dangerTime > 120 && !over) { // ~2 seconds above line
+      over = true;
+      msgEl.textContent = 'Game over! Press Restart to try again.';
+    }
+  }
+
+  function drawFruit(f) {
+    const t = TYPES[f.type];
+    // shadow
+    ctx.save();
+    ctx.beginPath();
+    ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
+    ctx.fillStyle = t.color;
+    ctx.fill();
+    ctx.strokeStyle = t.stroke;
+    ctx.lineWidth = 3;
+    ctx.stroke();
+    // highlight
+    ctx.beginPath();
+    ctx.arc(f.x - f.r*0.28, f.y - f.r*0.28, f.r*0.28, 0, Math.PI*2);
+    ctx.fillStyle = 'rgba(255,255,255,0.35)';
+    ctx.fill();
+    // label
+    ctx.font = `${Math.floor(f.r * 0.95)}px serif`;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(t.label, f.x, f.y + 1);
+    ctx.restore();
+  }
+
+  function drawPreview() {
+    pctx.clearRect(0,0,preview.width,preview.height);
+    const t = TYPES[nextType];
+    pctx.font = '22px serif';
+    pctx.textAlign = 'center';
+    pctx.textBaseline = 'middle';
+    pctx.fillText(t.label, 17, 18);
+  }
+
+  function draw() {
+    ctx.clearRect(0,0,W,H);
+    // container background
+    ctx.fillStyle = '#fbf2e3';
+    ctx.fillRect(0,0,W,H);
+
+    // danger zone
+    ctx.fillStyle = 'rgba(255,120,120,0.08)';
+    ctx.fillRect(wall, 0, W-wall*2, limitY);
+    ctx.strokeStyle = 'rgba(220,80,80,0.6)';
+    ctx.setLineDash([6,6]);
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(wall, limitY);
+    ctx.lineTo(W-wall, limitY);
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    // walls
+    ctx.fillStyle = '#d8c9ad';
+    ctx.fillRect(0,0,wall,H);
+    ctx.fillRect(W-wall,0,wall,H);
+    ctx.fillRect(0,floorY,W,H-floorY);
+
+    // drop guide
+    if (!over) {
+      const t = TYPES[nextType];
+      const x = Math.max(wall + t.r, Math.min(W - wall - t.r, dropX));
+      ctx.strokeStyle = 'rgba(120,100,80,0.2)';
+      ctx.lineWidth = 1;
+      ctx.setLineDash([4,5]);
+      ctx.beginPath(); ctx.moveTo(x, dropY + t.r); ctx.lineTo(x, floorY); ctx.stroke();
+      ctx.setLineDash([]);
+      // ghost fruit
+      ctx.globalAlpha = 0.55;
+      drawFruit({x, y: dropY, type: nextType, r: t.r});
+      ctx.globalAlpha = 1;
+    }
+
+    // fruits
+    for (const f of fruits) drawFruit(f);
+
+    // danger warning
+    if (dangerTime > 30 && !over) {
+      ctx.fillStyle = 'rgba(220,60,60,' + (0.3 + 0.2*Math.sin(Date.now()/100)) + ')';
+      ctx.font = 'bold 16px Trebuchet MS';
+      ctx.textAlign = 'center';
+      ctx.fillText('Too high!', W/2, limitY - 10);
+    }
+
+    if (over) {
+      ctx.fillStyle = 'rgba(40,25,15,0.45)';
+      ctx.fillRect(0,0,W,H);
+      ctx.fillStyle = '#fff';
+      ctx.textAlign = 'center';
+      ctx.font = 'bold 38px Trebuchet MS';
+      ctx.fillText('Game Over', W/2, H/2 - 10);
+      ctx.font = '20px Trebuchet MS';
+      ctx.fillStyle = '#f6e7d0';
+      ctx.fillText('Score: ' + score, W/2, H/2 + 24);
+    }
+
+    drawPreview();
+  }
+
+  function loop() {
+    if (!over) {
+      physics();
+      handleMerges();
+      checkGameOver();
+    }
+    draw();
+    requestAnimationFrame(loop);
+  }
+
+  document.getElementById('restart').addEventListener('click', reset);
+  reset();
+  loop();
+})();
+</script>
+</body>
+</html>
